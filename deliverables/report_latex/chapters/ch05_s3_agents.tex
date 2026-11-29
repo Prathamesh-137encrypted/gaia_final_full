@@ -1,0 +1,108 @@
+\section{Agents Implementation}\label{sec:c5-agents}
+
+The agent service is a FastAPI application of about 5,300 lines of Python, with about 2,600 lines of tests. It uses LangGraph for the agent graphs, LangChain's OpenAI-compatible and Gemini chat adapters, SQLAlchemy with psycopg for the database views, \texttt{httpx} for external services and Pillow for images.
+It is stateless and keeps nothing between requests except a small translation cache and the cached health of the model servers.
+
+\subsection{Package Structure}
+
+\begin{table}[H]
+\centering
+\caption{Packages of the agent service.}
+\label{tab:c5-agent-modules}
+\small
+\begin{tabular}{|P{3.4cm}|P{9.2cm}|}
+\hline
+\textbf{Package} & \textbf{Responsibility}\\\hline
+\texttt{api/routes.py}, \texttt{main.py} & endpoints, service-key authentication, SSE, application factory\\\hline
+\texttt{graph/} & LangGraph graphs of Agent A and Agent B, and the planner\\\hline
+\texttt{llm/} & provider interface, llama.cpp and Gemini providers, the router\\\hline
+\texttt{tools/} & tool base classes, registry, farm tools, web and policy tools, weather and shops, second opinion\\\hline
+\texttt{data/} & the view provider (SQL), sensor registry, time resolution, backend embedding client\\\hline
+\texttt{display/} & display blocks, deterministic templates (five languages), numeric guardrail\\\hline
+\texttt{translate/} & script detection, placeholders, adapters, translation service\\\hline
+\texttt{vision/} & image preparation, vision-language model call, optional classifier hook\\\hline
+\texttt{capabilities.py}, \texttt{config.py}, \texttt{container.py} & readiness document, settings, dependency wiring\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Endpoints and Authentication}
+
+The service exposes \texttt{POST /internal/v1/agent-a/chat} (JSON or server-sent events, chosen by the \texttt{Accept} header), \texttt{POST /internal/v1/agent-b/diagnose} (multipart), \texttt{POST /internal/v1/translate}, \texttt{GET /readiness} and \texttt{GET /capabilities}, plus an unauthenticated \texttt{GET /health} for process supervision.
+Everything except \texttt{/health} requires the service key as a bearer token, and without a configured key every protected endpoint answers \texttt{503}; the interactive documentation pages are disabled. The request language overrides the context language if they differ.
+
+\subsection{Agent A with LangGraph}
+
+The graph is compiled once; the per-request data (request, services, tool context) travels in the run configuration. The nodes of the graph are the following functions.
+
+\begin{itemize}
+\item \texttt{translate\_in} detects the script and calls the translator; English passes through unchanged.
+\item \texttt{plan\_node} calls the planner and builds the first messages: a system prompt, the history (English, at most six turns) and the English question. If no model is available it records the failure and the graph moves on to composition.
+\item \texttt{agent\_node} asks the router for the next model message, offering only the tools of the planned groups. At most four tool calls are accepted per round. When the budget of rounds (four by default) is used up, the node adds an instruction to answer now with what the tools returned and withholds the tools.
+\item \texttt{tools\_node} executes each requested call through the registry, which checks that the tool belongs to an allowed group, validates the arguments, applies the time limit and returns the result in a compact form for the model.
+\item \texttt{compose} builds the display from the tool context (notes, charts, badges) and the model's advice; \texttt{translate\_out} translates the advice.
+\end{itemize}
+
+A conditional edge sends the graph back from \texttt{agent\_node} to \texttt{tools\_node} while the last message contains tool calls and to \texttt{compose} otherwise, and also when the model failed. The stage names streamed to the phone (translating, planning, querying, searching, writing) are emitted from the nodes.
+
+\subsection{The Planner}
+
+The planner sends the question and the history to the model with a short instruction that names the five groups and asks for a JSON object with the list of groups and a short reason. The reply is parsed leniently. Keyword patterns for each group are compiled in advance and are \emph{additive}: a group is included if the model chose it \emph{or} a keyword matched.
+If the output is unreadable, the keyword groups are used, and if there are none, all groups. The decision, its source (model, model plus keywords, keywords or all) and its reason are recorded in the details.
+
+\subsection{The Database Provider}
+
+All database access is in one class, \texttt{PostgresViewProvider}. Its queries are fixed text templates with bound parameters. The farm identifier is always a bound parameter taken from the trusted context, ranges are half-open, and results are capped. The engine has a small pool, a connect timeout and the connection options \texttt{statement\_timeout} and read-only transactions, so a runaway query is cancelled after five seconds.
+The central template, which computes exact statistics over closed windows, is:
+
+\begin{lstlisting}
+SELECT COALESCE(SUM("count"), 0)::bigint AS n,
+       SUM(sum_value) AS s,
+       SUM("count" * (COALESCE(std_value,0) * COALESCE(std_value,0)
+                      + mean_value * mean_value)) AS ss,
+       MIN(min_value) AS mn, MAX(max_value) AS mx, MAX(window_end) AS last_end
+FROM agent_sensor_windows_v
+WHERE farm_id = :farm_id AND sensor = :sensor
+  AND window_start >= :a AND window_end <= :z
+\end{lstlisting}
+
+\noindent The mean is $S/n$; the pooled standard deviation is reconstructed from the sums of squares. The method \texttt{window\_stats} then adds raw readings for the partial edges of the range and for the still-open window, and labels the basis of the result as \texttt{windows\_weighted}, \texttt{raw} or \texttt{mixed} so that the Details view can say exactly where each number came from.
+Errors are mapped to short codes (\texttt{farm\_db\_unavailable}, \texttt{query\_timeout}, \texttt{permission\_denied}, \texttt{query\_failed}) and never expose the database message.
+
+\subsection{Tools}
+
+Each tool is a typed Pydantic argument model, a function and a group. The registry converts the models to the tool schemas that the model sees, refuses unknown tools, validates the arguments (a failure returns an error the model can recover from) and wraps every call with the time limit. Key implementation points:
+
+\begin{itemize}
+\item \textbf{Telemetry query} resolves the range token, checks the sensor against the allow-list of stored sensors, calls \texttt{window\_stats} or the series query, records an \emph{observation} (sensor, statistic, value, unit, count, basis, interval, call identifier) and, if requested, a chart built from the returned points.
+\item \textbf{Coverage} returns the segments and builds the strip chart; \textbf{sessions} lists when the rover ran.
+\item \textbf{Semantic search} asks the backend for a query embedding, runs the vector query (cosine distance) and the keyword query (\texttt{websearch\_to\_tsquery} on the full-text column), fuses them with RRF and filters by source type and time. If the embedding service answers \texttt{404}, \texttt{501} or \texttt{503}, the tool reports \texttt{embedding\_model\_not\_configured}; for other failures \texttt{embedding\_unavailable}.
+In both cases the keyword results are still returned and the response carries the \emph{partial} badge.
+\item \textbf{Web, policy, remedy and verification tools} share a query sanitiser that removes e-mail addresses, identifiers, phone numbers, long numbers and fine coordinates. The policy tool tries three query forms (restricted to \texttt{gov.in}, restricted to \texttt{nic.in}, and plain), keeps only official domains, extracts a date from the title or snippet where one is present, records whether the date is a publication date or the date of retrieval, and returns a fixed disclaimer.
+\item \textbf{Weather and shops} call Open-Meteo~\cite{openmeteo} and Overpass~\cite{overpass} respectively; the farm's location comes from the trusted context or, failing that, a geocoding of the district.
+\item \textbf{Second opinion} sends only the prepared JPEG to Gemini and returns a short JSON opinion; without a key it reports that it is unavailable.
+\end{itemize}
+
+\subsection{The Router and the Providers}
+
+The provider interface has two implementations. The llama.cpp provider uses LangChain's OpenAI-compatible chat model against the local server and a health probe; the Gemini provider uses the Google adapter with a model identifier taken only from configuration. The router tries the providers in the order of the configured mode, caches their health for fifteen seconds, skips the cloud provider when the turn already
+contains farm data, and records for each call which provider answered, whether a fallback was used and why. All errors are converted to short codes. The router is also used by the planner, the tool loop, composition and Agent B.
+
+\subsection{Display Layer and Guardrails}
+
+The display module holds the templates for the five languages and the builders for headlines, notes, charts and badges. A note is produced by selecting the template for the statistic and the language and filling in the localised sensor name, the value formatted with a fixed number of decimals, the unit, the count and the band label.
+The guardrail then splits the model's advice into sentences and rejects any sentence whose number does not match an observation (allowing for rounding, such as ``about 41\,\%'' for 40.73), any sentence that gives an exact dose (a quantity per litre, acre, hectare or plant) and any sentence that gives an MQ value in ppm. If nothing remains, the advice is simply absent and the numeric notes stand alone.
+
+\subsection{Translation}
+
+Detection counts characters by Unicode script and compares the share of English words for Latin text. The service wraps the adapters (Azure, Google, Bhashini, Gemini and the local Qwen) in the order given by the environment, skipping those without keys, and caches results. Before translation, numbers, units and listed terms are replaced by opaque markers by the placeholder module;
+afterwards, the restore step checks that every marker is present exactly once and rebuilds the text. A failed check sends the text to the next adapter; when all fail, the English text is returned with a warning.
+
+\subsection{Agent B}
+
+Agent B is implemented as a graph with the nodes validate, classify, VLM, decide, second opinion, context, research and compose. \texttt{prepare\_image} verifies that the upload is an image, corrects its orientation, limits its size to 1280 pixels on the longer side and converts it to JPEG. The prompt asks for strict JSON with the fields listed in Section~\ref{sec:c4-agents};
+\texttt{normalise} enforces invariants in code, for example that a non-plant image is always \texttt{uncertain}, and a single repair attempt is made if the JSON is invalid. The compose node writes the visual notes from templates and keeps the environment block separate with its note.
+
+\subsection{Configuration and Tests}
+
+The configuration is read from environment variables (Appendix~E). There are 255 automated tests, grouped as follows: Agent A (19), Agent B (18), API and authentication (26), configuration (6), display and templates (32), providers (14), planner and guardrails (19), database provider against a real PostgreSQL (24), router (15), time resolution (18), tools (42) and translation (22).
+They use a stub language model and stub HTTP services. They were not run against a live llama.cpp server, Gemini, the translation providers or the external web services, which remains to be verified.

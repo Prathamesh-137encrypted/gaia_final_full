@@ -1,0 +1,11 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{fl/.style={box,text width=62mm,minimum height=9mm}}
+\node[fl,gbox] (a) at (0,0) {\textbf{1. receive commands} from the ESP32\\MQ5/MQ6, D left,right, S, OBS=cm};
+\node[fl] (b) at (0,-1.9) {\textbf{2. update motors}\\failsafe (700 ms) and soft-start ramp};
+\node[fl] (c) at (0,-3.8) {\textbf{3. read DHT11} every 2 s};
+\node[fl] (d) at (0,-5.7) {\textbf{4. measure distance}: every 100 ms moving,\\every 1 s idle; hysteresis; cut forward drive};
+\node[fl] (e) at (0,-7.6) {\textbf{5. fast distance line} every 250 ms\\(only while moving; ESP32 keeps it local)};
+\node[fl] (f) at (0,-9.5) {\textbf{6. telemetry JSON} once per second\\(sensors, switch flags, obstacle, drive)};
+\draw[arr] (a) -- (b); \draw[arr] (b) -- (c); \draw[arr] (c) -- (d); \draw[arr] (d) -- (e); \draw[arr] (e) -- (f);
+\draw[arr] (f.east) -- ++(1.0,0) |- node[lbl,pos=0.25,right]{loop} (a.east);
+\end{tikzpicture}}

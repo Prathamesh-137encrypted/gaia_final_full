@@ -1,0 +1,81 @@
+\clearpage
+\chapter*{Appendix F: Sample Payloads and Data}
+\addcontentsline{toc}{chapter}{Appendix F: Sample Payloads and Data}
+
+The samples are illustrations of the shapes defined by the contract; values are examples.
+
+\section*{F.1 Telemetry Frame and Backend Response}
+
+\begin{lstlisting}
+POST /api/telemetry          X-Device-Key: <device key>
+{"seq":101,"uptime_ms":101000,"temp_c":26.8,"humidity_pct":64.0,
+ "mq5_enabled":false,"mq5_raw":null,"mq6_enabled":true,"mq6_raw":212,
+ "soil_raw":512,"distance_cm":84.0,"obstacle":0,"drive_l":0,"drive_r":0}
+
+-> {"ok":true,"stored":2,"mq5":0,"mq6":1,"soil":0}
+\end{lstlisting}
+
+\section*{F.2 Rover Control Requests}
+
+\begin{lstlisting}
+POST http://<rover-ip>:82/api/drive      X-Control-Key: <control key>
+{"throttle":0.8,"steer":-0.3}            -> {"ok":true,"left":184,"right":230}
+
+GET  http://<rover-ip>:82/api/state
+-> {"distance_cm":84.0,"obstacle":false,"driving":false,"left":0,"right":0,"age_ms":120}
+\end{lstlisting}
+
+\section*{F.3 Window Rows and Chunk Text}
+
+\begin{lstlisting}
+sensor     window_start  count  sum_value  min   max   mean
+humidity   07:00         300    19320.0    63.0  66.0  64.4
+humidity   07:05         100     7000.0    69.0  71.0  70.0
+soil_moist 07:05         100     5000.0    48.5  51.5  50.0
+
+Rover session, 28 Nov 2026, 07:00-07:10 IST. Humidity 63-71% (mean 65.8%,
+400 readings; connection gap 07:05-07:08). MQ6 gas index 205-221 (relative
+index, not ppm), baseline. Soil probe switched on at 07:06: soil moisture
+mean 50.0% (adequate). MQ5 off.
+\end{lstlisting}
+
+\section*{F.4 Agent Views (extract)}
+
+\begin{lstlisting}
+CREATE VIEW agent_sensor_windows_v AS
+SELECT farm_id, device_id, sensor, window_start, window_end, count, sum_value,
+       sum_value / NULLIF(count, 0) AS mean_value, min_value, max_value,
+       sqrt(greatest(sum_sq / NULLIF(count, 0)
+            - power(sum_value / NULLIF(count, 0), 2), 0)) AS std_value,
+       first_value, last_value, first_ts, last_ts, min_ts, max_ts
+FROM sensor_windows;
+\end{lstlisting}
+
+\section*{F.5 A Chat Request and a Display Block}
+
+\begin{lstlisting}
+POST /internal/v1/agent-a/chat
+{"request_id":"...","message":"...","language":"mr","history":[],
+ "context":{"farm_id":"...","farm":{"state":"Maharashtra","timezone":"Asia/Kolkata"},
+            "language":"mr"}}
+
+-> {"status":"ok","language":"mr",
+    "display":{"headline":"...","notes":["...","..."],
+               "charts":[{"id":"c1","type":"line","sensor":"humidity",
+                          "title":"...","unit":"%","points":[{"t":"...","v":64.4,
+                          "min":63.0,"max":66.0}]}],
+               "badges":["farm_data"],"advice":null,"follow_ups":[]},
+    "observations":[{"sensor":"humidity","stat":"mean","value":65.8,"unit":"%",
+                     "count":400,"basis":"windows_weighted"}],
+    "details":{"trace":[...],"provider":{"name":"llamacpp","fallback_used":false},
+               "planner":{"groups":["farm"]}}}
+\end{lstlisting}
+
+\section*{F.6 An Unavailable Response}
+
+\begin{lstlisting}
+-> {"status":"unavailable","reason":"text_llm_unavailable",
+    "display":{"headline":"The assistant is not available right now",
+               "notes":[],"charts":[],"badges":[],"advice":null,"follow_ups":[]},
+    "observations":[]}
+\end{lstlisting}

@@ -1,0 +1,158 @@
+\section{Rover Firmware Implementation}\label{sec:c5-firmware}
+
+The firmware consists of two Arduino sketches. They were derived from the sketches that the team had already tested on the hardware (sensor telemetry and the camera) and extended with the device key, the
+backend-controlled sensor switches, the motor drive, the obstacle stop and the fast distance reports. The extended code has not yet been compiled or run on the rover (Section~\ref{sec:c5-fw-status}).
+
+\subsection{Arduino Nano Firmware}
+
+\subsubsection{Main loop}
+The Nano runs a single cooperative loop (Figure~\ref{fig:c5-nano-loop}) without blocking delays, except for the ultrasonic echo wait of at most 25\,ms. Each pass receives commands, updates the motors,
+and performs the periodic reads and reports according to timers.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c5_nano_loop}
+\caption{Main loop of the Nano firmware.}
+\label{fig:c5-nano-loop}
+\end{figure}
+
+\subsubsection{Protocol with the ESP32}
+Everything is exchanged as text lines over the 9600-baud software serial port. Table~\ref{tab:c5-nano-cmd} lists the commands that the Nano accepts and the lines that it sends.
+
+\begin{table}[H]
+\centering
+\caption{Serial protocol between the ESP32-CAM and the Nano.}
+\label{tab:c5-nano-cmd}
+\small
+\begin{tabular}{|P{2.6cm}|P{1.8cm}|P{8.2cm}|}
+\hline
+\textbf{Line} & \textbf{Direction} & \textbf{Meaning}\\\hline
+\texttt{MQ5=1}, \texttt{MQ5=0} & to Nano & power MQ-5 on or off (MQ-6 likewise with \texttt{MQ6=})\\\hline
+\texttt{D<l>,<r>} & to Nano & drive, left and right speeds from $-255$ to $255$ (for example \texttt{D180,-180})\\\hline
+\texttt{S} & to Nano & stop the motors\\\hline
+\texttt{OBS=<cm>} & to Nano & obstacle stop distance, limited to 5--100\,cm\\\hline
+telemetry JSON & from Nano & once per second: sequence number, uptime, temperature, humidity, MQ-5 and MQ-6 enabled flags and raw values, soil raw value, distance, obstacle flag, drive speeds\\\hline
+fast distance line & from Nano & every 250\,ms while moving, used locally by the ESP32 and not forwarded\\\hline
+\end{tabular}
+\end{table}
+
+\noindent The telemetry line has the form
+\begin{lstlisting}
+{"seq":101,"uptime_ms":101000,"temp_c":26.8,"humidity_pct":64.0,"mq5_enabled":false,
+ "mq5_raw":null,"mq6_enabled":true,"mq6_raw":212,"soil_raw":512,"distance_cm":84.0,
+ "obstacle":0,"drive_l":0,"drive_r":0}
+\end{lstlisting}
+\noindent Values that are unavailable, such as a failed DHT11 read, a sensor that is off or an echo timeout, are sent as JSON \texttt{null}, never as zero. The gas readings are \texttt{null} unless the sensor is enabled.
+The three new fields at the end are ignored by older backends.
+
+\subsubsection{Gas-sensor switching}
+\texttt{processCommand} sets the MOSFET gate low or high and updates the enabled flag, which is then reported in every telemetry line; the backend relies on this reported flag (and not on its own request) to start the warm-up timer.
+
+\subsubsection{Motor control}
+Speeds are applied through the \texttt{setMotor} function, which sets the two direction pins and the PWM duty for one side. A requested speed is not applied at once: the \emph{target} speeds are reached by a ramp, executed every 20\,ms.
+Stopping, reversing and obstacle stops are immediate; speeding up is limited to 30 PWM units per step so the wheels do not slip and the battery does not see a sudden current spike.
+
+\begin{algorithm}[H]
+\caption{Soft-start ramp for one side (\texttt{rampToward}).}
+\label{alg:c5-ramp}
+\begin{algorithmic}[1]
+\Require current speed $c$, target speed $g$
+\If{$g=0$} \Return $0$ \Comment{stop at once}
+\EndIf
+\If{$c$ and $g$ have opposite signs} \Return $0$ \Comment{brake before reversing}
+\EndIf
+\If{$|g|\le|c|$} \Return $g$ \Comment{slowing down follows immediately}
+\EndIf
+\State $c' \gets c + \mathrm{sign}(g)\cdot 30$
+\State \Return $c'$ clipped to $g$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Obstacle stop and failsafe}
+The distance is measured every 100\,ms while the rover moves and every second while idle. The obstacle flag is set when the distance is between 2\,cm and the stop distance and is cleared when the distance exceeds the stop distance by 5\,cm or when no echo is received (a hysteresis that prevents chatter).
+Whenever the flag is set, any command with a net forward direction is cancelled:
+\begin{lstlisting}
+void enforceObstacle() {
+  if (obstacleActive && (targetL + targetR) > 0) { stopDrive(); }
+}
+\end{lstlisting}
+\noindent Reverse and turning in place remain possible, and the rover does not resume by itself. If no drive command arrives within 700\,ms, \texttt{updateMotors} stops the motors, which protects against a crashed ESP32 or a lost network.
+
+\subsection{ESP32-CAM Firmware}
+
+\subsubsection{Tasks and servers}
+The ESP32 runs several concurrent parts. The Arduino loop reads the Nano's lines, forwards telemetry, uploads the preview and polls for capture requests; these calls block while a network transfer is in progress, which is why the joystick must not depend on this loop.
+Three independent servers answer requests: a diagnostic web server (port 80), an MJPEG stream server (port 81) and the \textbf{drive control server} on port 82, a FreeRTOS task of its own. A fourth task, the \emph{drive watchdog}, runs every 50\,ms. All writes to the Nano go through one function that takes a mutex, because the loop, the HTTP task and the watchdog all write.
+
+\begin{table}[H]
+\centering
+\caption{HTTP interfaces of the ESP32-CAM.}
+\label{tab:c5-esp-routes}
+\small
+\begin{tabular}{|P{1.2cm}|P{3.6cm}|P{7.8cm}|}
+\hline
+\textbf{Port} & \textbf{Route} & \textbf{Purpose}\\\hline
+80 & \texttt{/}, \texttt{/data}, \texttt{/capture} & diagnostic page, latest telemetry JSON, high-quality snapshot\\\hline
+81 & \texttt{/stream} & MJPEG preview stream\\\hline
+82 & \texttt{POST /api/drive} & throttle and steering or left and right speeds; header \texttt{X-Control-Key}\\\hline
+82 & \texttt{POST /api/stop}, \texttt{POST /api/config} & stop; obstacle distance\\\hline
+82 & \texttt{GET /api/state} & distance, obstacle flag, driving flag, speeds, age of the data\\\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Backend client}
+Telemetry is posted unchanged to the backend with the device key as a header. The response is a flat JSON object such as \texttt{\{"ok":true,"stored":4,"mq5":0,"mq6":1,"soil":0\}}. The ESP32 reads \texttt{mq5} and \texttt{mq6} with a small string search (no JSON library),
+compares them with the \texttt{mq5\_enabled} and \texttt{mq6\_enabled} flags in the latest Nano line and sends \texttt{MQ5=1} or \texttt{MQ5=0} (and likewise for MQ-6) when they differ, at most once every two seconds:
+
+\begin{lstlisting}
+void reconcileSwitches() {
+  int reportedMq5 = parseIntFlag(latestTelemetryJson, "mq5_enabled");
+  if (desiredMq5 >= 0 && reportedMq5 >= 0 && reportedMq5 != desiredMq5) {
+    sendNanoCommand(desiredMq5 ? "MQ5=1" : "MQ5=0");
+    lastSwitchCommandMs = millis();
+    return;
+  }
+  /* the same for MQ6 */
+}
+\end{lstlisting}
+\noindent This is self-healing: if the Nano reboots, it starts with the gas sensors off and the next frame restores the desired state. The ESP32 also polls the backend for capture requests every second and uploads a high-quality JPEG with the request identifier;
+a preview is uploaded about every 1.2 seconds.
+
+\subsubsection{Drive control}
+The drive handler accepts either tank values or joystick values. For joystick input with throttle $t$ and steering $s$, both limited to $[-1,1]$, the wheel values are
+\begin{equation}
+L=t+s,\qquad R=t-s,\qquad (L,R)\leftarrow\frac{(L,R)}{\max(1,\,|L|,\,|R|)},\qquad \text{PWM}=\mathrm{round}(230\,(L,R)),
+\end{equation}
+so that the larger wheel value never exceeds the 230 cap and the ratio of the two wheels is preserved. The result is sent to the Nano as \texttt{D<l>,<r>}. Every request must carry the control key header or it is rejected with \texttt{401}.
+The watchdog sends \texttt{S} if no drive request has arrived for 500\,ms, so releasing the joystick, closing the application or losing Wi-Fi stops the rover within half a second even if the application's own stop message is lost.
+The Nano's longer 700\,ms failsafe is a second layer.
+
+\subsubsection{Local use of the fast distance line}
+Lines that begin with the marker of a fast distance report are parsed locally (distance, obstacle flag, wheel speeds) and are not forwarded to the backend; regular telemetry lines also update the same live state. The \texttt{GET /api/state} handler returns this state, with the age of the data, so that the phone can show alerts about 0.4 seconds old.
+
+\subsection{End-to-End Protocol}
+
+The behaviour of the whole drive path is summarised by the sequence: the phone sends \texttt{POST /api/drive} every 120\,ms to the ESP32's control server; the control server writes a \texttt{D} line to the Nano; the Nano ramps the motors, measures the distance every 100\,ms, cuts forward motion on an obstacle and sends fast distance lines every 250\,ms; the ESP32 caches them for \texttt{GET /api/state}, which the phone polls every 400\,ms; and when the phone stops sending, the ESP32 and then the Nano stop the motors.
+
+\subsection{Verification Status and Bring-Up Plan}\label{sec:c5-fw-status}
+
+\textbf{The extended firmware has not been compiled and the drive code has never run on the rover.} The sensor and camera parts are those tested on the hardware; the additions are small and confined to the helper section of the ESP32 sketch and to the motor and command
+code of the Nano sketch. Table~\ref{tab:c5-bringup} is the planned bring-up order, which tests the riskiest parts first and with the wheels lifted.
+
+\begin{table}[H]
+\centering
+\caption{Hardware bring-up plan (results to be filled in during testing).}
+\label{tab:c5-bringup}
+\small
+\begin{tabular}{|c|P{5.6cm}|P{3.6cm}|P{2.2cm}|}
+\hline
+\textbf{Step} & \textbf{Test} & \textbf{Expected} & \textbf{Result}\\\hline
+1 & Compile both sketches & no errors & \placeholder{pending}\\\hline
+2 & Nano alone on USB, wheels lifted: send \texttt{D120,120}, then \texttt{S} (Serial Monitor, newline) & both wheels forward, then stop; reverse direction if wrong via the invert flags & \placeholder{pending}\\\hline
+3 & Stop sending commands after \texttt{D120,120} & motors stop after about 0.7\,s & \placeholder{pending}\\\hline
+4 & Place a hand 15\,cm in front and send \texttt{D120,120}; send \texttt{OBS=30} and repeat & forward motion refused; reverse allowed & \placeholder{pending}\\\hline
+5 & ESP32 and Nano together: \texttt{GET /api/state}, then \texttt{POST /api/drive} with \texttt{curl} and the control key & state returns distance; drive works; wrong key gives 401 & \placeholder{pending}\\\hline
+6 & Switch MQ-5 on and off from the application & Nano reports the flag; backend stores readings after warm-up & \placeholder{pending}\\\hline
+7 & Drive from the application, release the joystick, close the application & rover stops within 0.5\,s & \placeholder{pending}\\\hline
+\end{tabular}
+\end{table}

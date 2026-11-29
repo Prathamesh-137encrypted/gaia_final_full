@@ -1,0 +1,990 @@
+Ran inspect Git status, diff vs baseline, and check Ruff
+Ran run complete pytest suite
+
+Inspecting branch/diff against gaia-agent-engine-v1-baseline is complete (RUFF_NOT_INSTALLED); waiting for the full pytest verification (task-1411) before staging and committing.
+
+Ran stage, commit Agent A milestone, and verify Git state
+
+Reviewed, verified, and committed the Agent A implementation on feat/agent-a-farm-assistant with zero modifications to Agent B's vision pipeline, checkpoints, or the gaia-agent-engine-v1-baseline tag.
+
+---
+
+### Final Verification Report
+
+1. **Branch Name:** feat/agent-a-farm-assistant (remotes_count=0, not pushed)
+2. **New Commit Hash:** fe422351eac8269c0f7c2798a7779f3ba908ef97 (fe42235) — 18 files changed, 2232 insertions(+), 27 deletions(-) ([README.md](file:///P:/gaia/README.md), [agent_a_architecture.md](file:///P:/gaia/docs/agent_a_architecture.md), gaia/agents/agent_a/*, [visual_agronomy.py](file:///P:/gaia/gaia/agents/visual_agronomy.py), [agent_a.py](file:///P:/gaia/gaia/api/agent_a.py), [operational.py](file:///P:/gaia/gaia/api/operational.py), [config.py](file:///P:/gaia/gaia/config.py), [container.py](file:///P:/gaia/gaia/container.py), [text_llm.py](file:///P:/gaia/gaia/providers/text_llm.py), [registry.py](file:///P:/gaia/gaia/tools/registry.py), [serve.py](file:///P:/gaia/gaia_vlm/serve.py), [test_agent_a.py](file:///P:/gaia/tests/test_agent_a.py))
+3. **Commit Message:** feat(agent-a): add farm assistant with shared tool registry
+4. **Test & Lint Results:**
+   - **Pytest (P:\gaia\venv\Scripts\python.exe -m pytest -v -rs):** **40 passed, 2 skipped, 3 warnings in 34.98s** (6 tests in [test_agent_a.py](file:///P:/gaia/tests/test_agent_a.py) + 34 existing Agent B, vision, tools, PostgreSQL provider, and Engine API tests passed using mocked providers; 2 opt-in integration tests skipped: [test_integration_hybrid.py](file:///P:/gaia/tests/test_integration_hybrid.py) requiring GAIA_RUN_INTEGRATION=1 and [test_integration_postgres.py](file:///P:/gaia/tests/test_integration_postgres.py) requiring GAIA_RUN_PG_INTEGRATION=1 + GAIA_FARM_DATABASE_URL).
+   - **Git diff checks:** git diff --check and git diff --cached --check both exited 0.
+   - **Ruff check:** RUFF_NOT_INSTALLED in P:\gaia\venv (no packages were installed).
+5. **Working Tree Clean:** **Yes** (On branch feat/agent-a-farm-assistant — nothing to commit, working tree clean).
+6. **Baseline Tag Unchanged:** **Yes** (gaia-agent-engine-v1-baseline still points to 12b19020f08790f13fa0b91e61373472ac1546bb).
+7. **Remaining Concerns / Dependencies:**
+   - Agent A stays explicitly unavailable (text_llm_not_configured) on /internal/v1/agent-a/chat and /capabilities (agent_a_operational=false) until GAIA_TEXT_LLM_* credentials or a TextLLMProvider adapter are supplied.
+   - PostgresFarmDataProvider schema mappings (raw vs. precomputed windows, rover MQ-5/MQ-6/DHT11/ultrasonic sensor allowlist, multilingual hybrid FTS columns), compatible QueryEmbedderProtocol + GAIA_EMBEDDING_* specs, and external search/weather/translation provider keys remain pending GAIA Backend delivery.
+
+What prompt should I enter now?
+…
+Now we've reached the most important integration stage of GAIA.
+
+You have:
+
+A separate Backend with ingestion, PostgreSQL, pgvector, aggregation and knowledge storage.
+
+An Agentic Engine with Agent A and Agent B.
+
+Both projects have modular architectures.
+
+A defined PostgreSQL read-only integration contract.
+
+My recommendation is to start the first real Backend–Agentic Engine integration milestone now.
+
+We should connect the two systems using development data, even though the physical rover isn't ready.
+
+The objective is to prove that:
+
+Backend can store and retrieve farm information.
+
+Agentic Engine can read that information.
+
+Agent A can answer farm-related questions.
+
+Agent B can use farm information alongside its image diagnosis.
+
+Backend can receive and persist the agents' responses.
+
+We should not wait for the rover to accomplish this.
+
+Prompt for Antigravity — GAIA Integration Milestone 1
+GAIA — Backend and Agentic Engine Integration
+Milestone 1: PostgreSQL + pgvector + Dual-Agent Integration
+0. Objective
+We now have two independently developed projects:
+
+GAIA Backend
+
+Workspace: P:\gaia_backend
+
+Owns user/farm/device management.
+
+Owns rover telemetry ingestion.
+
+Owns PostgreSQL and pgvector.
+
+Owns sensor aggregation and knowledge generation.
+
+Owns permanent data storage and mobile-facing APIs.
+
+GAIA Agentic Engine
+
+Workspace: P:\gaia
+
+Current branch: feat/agent-a-farm-assistant
+
+Contains Agent A and Agent B.
+
+Owns model inference, agent orchestration and tool execution.
+
+Uses a read-only PostgreSQL connection for farm-data retrieval.
+
+Exposes internal REST APIs.
+
+The objective is to connect these projects and validate their interaction using development data.
+
+Do not merge these projects or combine their databases and responsibilities. They must remain independently deployable.
+
+The existing Git checkpoints, model weights and Agent B inference logic must be preserved.
+
+1. Workspace and Git safety
+Before modifying anything:
+
+Inspect both workspaces.
+
+Verify the Agentic Engine branch and current commit.
+
+Verify the existing Backend files.
+
+Inspect Git working-tree status in both projects.
+
+Confirm that the Agentic Engine baseline tag remains unchanged.
+
+Create a new integration branch in the Agentic Engine from feat/agent-a-farm-assistant, provided its working tree is clean:
+
+feat/backend-agent-integration
+
+Do not push anything to a remote.
+
+Do not initialize Git in the Backend automatically.
+
+Do not overwrite the Agent A commit or baseline tag.
+
+Never modify checkpoints or datasets.
+
+2. First audit the actual integration contracts
+Inspect the actual source files in both projects.
+
+Important Agentic Engine files:
+
+gaia/agents/agent_a/
+
+gaia/agents/visual_agronomy.py
+
+gaia/agents/agent_context.py
+
+gaia/tools/
+
+gaia/providers/farm_data/
+
+gaia/providers/embedder.py
+
+gaia/containers.py or the existing gaia/container.py
+
+gaia/api/agent_a.py
+
+gaia/api/internal_agent_b.py
+
+gaia/pipeline_b/schemas.py
+
+gaia_vlm/serve.py
+
+docs/backend_integration_contract.md
+
+Important Backend files:
+
+app/infrastructure/database/models/
+
+app/infrastructure/database/views.py
+
+app/infrastructure/database/session.py
+
+app/processing/aggregation.py
+
+app/processing/coverage.py
+
+app/processing/document_generation.py
+
+app/knowledge/chunker.py
+
+app/knowledge/embeddings.py
+
+app/knowledge/store.py
+
+app/knowledge/hybrid_search.py
+
+app/domain/sensors/registry.py
+
+app/agent_gateway/
+
+app/api/routes/
+
+scripts/provision_agent_reader.sql
+
+docs/agent_integration.md
+
+docs/database_schema.md
+
+Compare the actual SQL view definitions and Engine mappings.
+
+Do not assume the documentation perfectly matches the current code.
+
+Report any discrepancies before implementing schema-specific changes.
+
+3. PostgreSQL + pgvector local development setup
+The Backend is the sole owner of PostgreSQL.
+
+The Agentic Engine must not create tables, migrations, extensions or modify database records.
+
+First inspect whether Docker Desktop or another PostgreSQL runtime is already available.
+
+If Docker is available:
+
+Use the Backend's existing docker-compose.yml.
+
+Start the PostgreSQL service.
+
+Do not create a second PostgreSQL instance unnecessarily.
+
+Verify PostgreSQL and pgvector availability.
+
+If Docker is unavailable:
+
+Check whether a local PostgreSQL instance exists.
+
+Do not silently install system-level services.
+
+Document the installation/setup requirement and continue independent tasks.
+
+Then:
+
+Apply the Backend Alembic migrations.
+
+Verify all required tables and indexes.
+
+Verify the four read-only Agentic Engine views.
+
+Verify the pgvector extension.
+
+Execute the existing dev seed script.
+
+Create additional development-only telemetry and knowledge fixtures where needed.
+
+Verify that data is available through the four approved views.
+
+Use synthetic test data only in the development environment, clearly identified as development data.
+
+Do not represent synthetic observations as real rover data.
+
+4. Read-only PostgreSQL connection
+Configure the Agentic Engine to connect to the Backend database using:
+
+GAIA_FARM_DATABASE_URL
+
+Use the existing gaia_agent_reader role provisioned by the Backend.
+
+The Agentic Engine must only have SELECT access to the four approved views:
+
+agent_raw_telemetry_v
+
+agent_sensor_windows_v
+
+agent_sensor_coverage_v
+
+agent_knowledge_chunks_v
+
+Validate:
+
+The read-only connection succeeds.
+
+Approved SELECT operations succeed.
+
+INSERT, UPDATE and DELETE attempts are rejected.
+
+Schema modifications are impossible.
+
+Connection pool settings work.
+
+Statement timeouts work.
+
+Farm and plot query scope is applied.
+
+RLS configuration matches the Backend.
+
+Do not use the Backend's application database credentials inside the Agentic Engine.
+
+Keep secrets in local environment configuration.
+
+Do not commit the actual DSN.
+
+Document the trust limitations of the current RLS/GUC model. A freely settable session variable must not be represented as an independent authorization mechanism.
+
+5. Activate FarmTelemetryQueryTool
+Connect the existing Agentic Engine SQL tool to the actual Backend views.
+
+Inspect the Backend's authoritative sensor registry.
+
+Align the Engine's sensor allowlist with actual canonical sensor identifiers.
+
+The current reference registry contains:
+
+temperature
+
+humidity
+
+soil_moisture
+
+soil_moisture_adc
+
+mq2
+
+mq5
+
+mq6
+
+distance_cm
+
+battery_v
+
+Use only sensors and aliases actually supported by the Backend.
+
+Do not invent new sensor names or calibrated measurements.
+
+Required query capabilities
+Support:
+
+Sensor-specific retrieval.
+
+Farm and plot filters.
+
+Start and end timestamps.
+
+Average.
+
+Minimum.
+
+Maximum.
+
+Count.
+
+Standard deviation.
+
+First and last chronological values.
+
+Window-based queries.
+
+Raw-reading queries.
+
+Sensor availability and coverage.
+
+Use the precomputed agent_sensor_windows_v for ordinary statistical questions.
+
+Use agent_raw_telemetry_v when a question requires individual observations or higher resolution.
+
+Handle current partial windows correctly using the approved raw-reading view.
+
+Never allow an LLM to execute arbitrary SQL.
+
+Use typed query arguments and parameterized SQLAlchemy statements.
+
+Test queries
+Verify using actual development data:
+
+What was the average soil moisture yesterday?
+
+What was the maximum temperature during the last six hours?
+
+Show MQ-5 readings over the last two hours.
+
+Was the soil moisture sensor disabled during the requested period?
+
+How many valid readings were recorded yesterday?
+
+Verify results independently against the Backend database.
+
+6. Activate FarmCoverageTool
+Connect the coverage tool to:
+
+agent_sensor_coverage_v
+
+Preserve the Backend's status meanings:
+
+recorded
+
+off
+
+no_reading
+
+offline
+
+invalid
+
+unknown
+
+Test the distinction between:
+
+Collection disabled.
+
+Collection enabled but no reading.
+
+Sensor invalid.
+
+Rover disconnected.
+
+Unknown status.
+
+Do not interpret missing values as zero.
+
+Verify the collection-control activation boundary and historical compatibility logic.
+
+Ensure Agent A and Agent B receive the same coverage semantics.
+
+7. Activate FarmSemanticSearchTool
+Connect semantic search to:
+
+agent_knowledge_chunks_v
+
+First verify the actual Backend embedding configuration.
+
+The following must match:
+
+Embedding model identifier.
+
+Model revision/version.
+
+Vector dimensions.
+
+Distance metric.
+
+Normalization.
+
+Text preprocessing.
+
+Query prefix.
+
+Tokenization.
+
+The Backend and Engine must use compatible embedding spaces.
+
+Important configuration rule
+The Backend currently has an unconfigured embedding provider.
+
+Do not activate vector similarity retrieval merely because pgvector is installed.
+
+If no compatible embedding model and query embedder are configured:
+
+Return embedding_model_not_configured.
+
+Keep vector retrieval unavailable.
+
+Do not substitute a hashing embedder.
+
+Do not fabricate semantic matches.
+
+SQL telemetry must continue working independently.
+
+Hybrid retrieval
+Inspect the Backend's existing lexical/full-text/trigram implementation.
+
+Where a compatible read-only lexical query can be executed through the approved view or an approved database function, integrate it.
+
+Preserve the existing hybrid search approach using vector and lexical results with RRF.
+
+Support the five target languages:
+
+Marathi.
+
+Hindi.
+
+English.
+
+Tamil.
+
+Kannada.
+
+Do not declare complete multilingual lexical retrieval merely because Unicode tokenization works.
+
+Test retrieval quality and report any language-specific limitations honestly.
+
+8. Activate FarmContextTool
+The FarmContextTool must coordinate the other farm tools.
+
+For example, a question about environmental conditions surrounding a past diagnosis may require:
+
+Retrieve the historical diagnosis or relevant knowledge chunk.
+
+Extract its time range.
+
+Query the sensor windows for that period.
+
+Retrieve sensor coverage information.
+
+Return a normalized combined context.
+
+Preserve the distinction between:
+
+Actual sensor measurements.
+
+Deterministic statistical summaries.
+
+Historical AI diagnoses.
+
+LLM-generated interpretations.
+
+Never present an LLM-generated digest as a sensor measurement.
+
+If vector retrieval is unavailable, FarmContextTool should return useful SQL results where possible and clearly indicate partial retrieval.
+
+9. Integrate Agent A with the real Backend data
+Agent A already exists at:
+
+POST /internal/v1/agent-a/chat
+
+Test it using the actual PostgreSQL-backed tools.
+
+Its two modes must remain:
+
+Query My Farm
+Should prioritize exact SQL queries, semantic retrieval and FarmContextTool when appropriate.
+
+Open-ended
+Should prioritize external agricultural research.
+
+Allow farm-context retrieval when the user explicitly requests analysis involving their own farm and the request is authorized.
+
+Required development tests
+Use the Backend's seeded development farm.
+
+Test:
+
+Exact soil-moisture query.
+
+Historical humidity query.
+
+Combined sensor context.
+
+Missing sensor information.
+
+Collection disabled during the requested time range.
+
+Semantic search when the embedding provider is configured.
+
+Graceful unavailable response when embeddings are not configured.
+
+Agent A currently has no configured TextLLMProvider.
+
+Do not fabricate an answer.
+
+If the text model is unavailable, preserve the explicit unavailable response.
+
+You may use an injected mock TextLLMProvider exclusively for isolated integration tests, but clearly identify those results as mocked.
+
+Do not select or purchase an external LLM without approval.
+
+10. Integrate Agent B with the real Backend data
+Agent B already exists at:
+
+POST /internal/v1/agent-b/diagnose
+
+Use the existing VisionDiagnosisService and hybrid model.
+
+Do not alter its ConvNeXt or Qwen checkpoints.
+
+Test the following workflow:
+
+Backend supplies a photograph and authorized farm context.
+
+Agent B performs local hybrid image diagnosis.
+
+Agent B evaluates uncertainty.
+
+Agent B decides whether farm context is useful.
+
+FarmContextTool retrieves actual Backend observations.
+
+Agent B assembles the combined result.
+
+Agent B returns structured JSON.
+
+Backend stores the result.
+
+Use an existing sample image from the Engine's samples/ directory for the development integration test.
+
+Do not require the physical rover.
+
+Make the integration test opt-in if it requires GPU inference.
+
+Test a request with:
+
+Crop hint.
+
+Authorized farm scope.
+
+Requested language.
+
+farm_context action.
+
+Optional mobile GPS.
+
+Verify that the visual diagnosis remains separate from the environmental context.
+
+Do not claim that sensor conditions prove disease causation.
+
+11. Backend Agent Gateway for both agents
+Inspect the existing:
+
+AgentGatewayClient
+
+DiagnosisOrchestrator
+
+Internal Agent B request/response schema.
+
+Preserve their existing behavior.
+
+Add a corresponding Backend gateway operation for Agent A:
+
+POST /internal/v1/agent-a/chat
+
+The Backend should:
+
+Authenticate the farmer.
+
+Verify farm access.
+
+Build trusted execution context.
+
+Send the user message, mode, language and permitted conversation history.
+
+Authenticate to the Agentic Engine.
+
+Receive structured output.
+
+Validate the output.
+
+Persist conversation history on the Backend side.
+
+Return the response to the mobile-facing application.
+
+The Backend must remain the owner of session history.
+
+The Engine must remain stateless.
+
+If the TextLLMProvider is still unconfigured, Agent A must return its documented unavailable result rather than an artificial success.
+
+Do not modify the Agentic Engine's authentication mechanism without a demonstrated requirement.
+
+12. External provider configuration
+Do not immediately add more external providers.
+
+First identify which ones already have working adapters and which ones are only interface contracts.
+
+The required eventual capabilities are:
+
+Gemini second opinion.
+
+Web search.
+
+Weather.
+
+Nearby agricultural shops.
+
+Remedy research.
+
+Treatment verification.
+
+Translation.
+
+For this integration milestone, prioritize farm-data retrieval and Backend-to-Agent communication.
+
+Do not invent API keys or provider responses.
+
+Keep unconfigured tools explicitly unavailable.
+
+13. End-to-end development scenario
+Create a repeatable development test with the following scenario.
+
+A development farm is seeded with:
+
+A registered rover.
+
+One or more plots.
+
+Temperature readings.
+
+Humidity readings.
+
+Soil-moisture readings.
+
+MQ-5 and MQ-6 readings.
+
+Aggregated sensor windows.
+
+Appropriate sensor coverage.
+
+Deterministic knowledge chunks.
+
+Do not use fictional values without clearly labelling them as synthetic fixtures.
+
+Scenario A — Agent A
+Question:
+
+"What was my average soil moisture yesterday, and how did the environmental conditions change?"
+
+Expected:
+
+SQL retrieves the actual seeded measurements.
+
+Farm coverage explains any missing periods.
+
+FarmContextTool combines relevant records.
+
+Agent A returns a grounded response if TextLLM is configured.
+
+No unverified numerical claim is generated.
+
+Scenario B — Agent B
+Upload:
+
+Cotton___Bacterial_Blight.jpg
+
+Request:
+
+Crop: Cotton.
+
+Farm context: enabled.
+
+Language: English.
+
+Requested action: diagnosis + farm_context.
+
+Expected:
+
+Existing ConvNeXt + Qwen pipeline runs.
+
+Local visual observations remain intact.
+
+FarmContextTool retrieves actual synthetic development observations.
+
+The final response separates visual evidence from environmental context.
+
+The Backend stores the returned diagnosis.
+
+These tests should clearly distinguish synthetic development data from real hardware measurements.
+
+14. Security and reliability
+Verify:
+
+Engine database role is read-only.
+
+PostgreSQL credentials are not shared with mobile clients.
+
+Backend service authentication is active.
+
+Farm/plot scope is checked.
+
+SQL statements are parameterized.
+
+Statement timeouts are enforced.
+
+Query result limits are enforced.
+
+Database connection pools are bounded.
+
+Tool execution timeouts remain active.
+
+Missing embeddings do not break SQL queries.
+
+PostgreSQL downtime does not destroy diagnosis-only functionality.
+
+Agent timeouts do not blindly duplicate GPU diagnosis jobs.
+
+Logs contain no secrets or full database URLs.
+
+The direct PostgreSQL read connection must remain private to the deployment network.
+
+15. Integration tests
+Create a separate opt-in integration test suite.
+
+Do not slow down the default unit suite.
+
+Include:
+
+Backend PostgreSQL migrations and view availability.
+
+Restricted agent-reader permissions.
+
+Actual raw telemetry retrieval.
+
+Actual precomputed window retrieval.
+
+Actual coverage retrieval.
+
+Vector retrieval when compatible embeddings are configured.
+
+Lexical retrieval where supported.
+
+FarmContextTool combination.
+
+Backend-to-Agent B request.
+
+Backend-to-Agent A request.
+
+Agent response validation and Backend persistence.
+
+The default suite should continue running with mocks and temporary test databases.
+
+Do not claim live PostgreSQL or end-to-end integration is verified unless those tests actually run against real services.
+
+16. Operational readiness
+Review /readiness and /capabilities.
+
+Distinguish:
+
+Vision model readiness.
+
+Text LLM readiness.
+
+Farm database readiness.
+
+Telemetry SQL readiness.
+
+Semantic embedding readiness.
+
+Lexical retrieval readiness.
+
+Web search readiness.
+
+Weather readiness.
+
+Translation readiness.
+
+Nearby shop readiness.
+
+A database connection alone must not make semantic search ready.
+
+A running FastAPI process must not make every agent operational.
+
+Ensure the Backend can determine which capabilities are actually available.
+
+17. Documentation
+Update both projects' integration documentation where necessary.
+
+Backend:
+docs/agent_integration.md
+
+Agentic Engine:
+docs/backend_integration_contract.md
+
+Document:
+
+Real PostgreSQL mappings.
+
+Actual sensor registry.
+
+View definitions.
+
+Embedding compatibility.
+
+Tool status semantics.
+
+Agent A endpoint.
+
+Agent B endpoint.
+
+Service authentication.
+
+End-to-end test commands.
+
+Known limitations.
+
+Do not duplicate the complete Backend architecture document in the Engine repository.
+
+18. Definition of done
+This integration milestone is complete when:
+
+Backend PostgreSQL starts successfully in the development environment.
+
+Backend migrations apply successfully.
+
+pgvector extension is available.
+
+All four agent-facing views exist.
+
+Agentic Engine connects with the read-only role.
+
+FarmTelemetryQueryTool returns actual database values.
+
+FarmCoverageTool returns actual coverage information.
+
+FarmSemanticSearchTool works when a compatible embedder is configured, or reports a truthful unavailable status.
+
+FarmContextTool combines available information correctly.
+
+Agent A's farm-data integration is tested.
+
+Agent B can combine image diagnosis with farm context.
+
+Backend can receive and validate responses from both agents.
+
+Agent B's original hybrid vision model is unchanged.
+
+Backend and Engine remain separate projects.
+
+All existing unit tests continue passing.
+
+19. Execution rules
+Proceed in phases, but do not request approval for every ordinary implementation detail.
+
+If Docker, PostgreSQL or an embedding model is unavailable:
+
+Report the exact blocker.
+
+Complete all independent integration work.
+
+Do not replace real integration tests with claims based on mocks.
+
+Do not install system services or choose paid providers without approval.
+
+Never modify Agent B model weights.
+
+Never duplicate Backend tables inside the Agentic Engine.
+
+Never allow the Agentic Engine to write farm telemetry or knowledge records.
+
+Do not start additional agents or features.
+
+At the end, provide a detailed integration report with:
+
+Both repository statuses.
+
+Database migration results.
+
+Actual connection results.
+
+Tool-by-tool integration results.
+
+Agent A results.
+
+Agent B results.
+
+Test counts.
+
+Failed or skipped tests.
+
+Remaining embedding and provider dependencies.
+
+Exact commands to run both services locally.
+
+The objective is to make GAIA Backend and GAIA Agentic Engine work together as two independently deployable systems, using real PostgreSQL data and preserving the ownership boundaries already established.
+
+What this milestone should achieve
+Target integration
+
+Backend
+
+Data owner
+PostgreSQL + pgvector
+
+Shared data
+Agent A
+
+Farm Assistant
+Agent B
+
+Visual Agronomy
+Expected outcome: Both agents can work with real Backend data, even without the physical rover.
+
+My advice: Give Antigravity this prompt in the Agentic Engine workspace or with both project folders accessible. The most important thing is to test the actual SQL integration first. Don't let it declare the entire system operational merely because the PostgreSQL connection succeeds.
+
+
+Pasted text.txt
+Document
+does postgresql and  pg vector actually downloaded?
+No — PostgreSQL and pgvector have not been successfully installed and verified as a running database yet.
+
+The latest Antigravity report confirms:
+
+Docker: Docker Desktop could not start because administrator privileges were unavailable.
+
+PostgreSQL: No PostgreSQL server was running on port 5432.
+
+pgvector: Its live installation and activation were not verified.
+
+Integration tests: The PostgreSQL/pgvector tests were skipped because no live database was available. 
+Pasted text.txt
+ 
+Pasted text.txt
+
+One distinction: the project has a Docker Compose configuration for PostgreSQL, but having that configuration does not mean the database image has been downloaded or the container is running. The report lists docker compose up -d postgres as a command still to execute. 
+Pasted text.txt
+
+What needs to happen next:
+
+Start Docker Desktop with the required permissions.
+
+Download and start the PostgreSQL + pgvector container.
+
+Activate the vector extension in the database.
+
+Run migrations and the live integration tests.
+
+So, GAIA's database code is prepared, but its actual PostgreSQL + pgvector infrastructure is still pending.

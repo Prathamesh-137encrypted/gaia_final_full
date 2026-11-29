@@ -1,0 +1,150 @@
+\section{Agent Ecosystem Design}\label{sec:c4-agents}
+
+\subsection{From Two Pipelines to Agents}
+
+The approved synopsis proposed two fixed pipelines: a retrieval pipeline that always ran the same stages for a chat question, and a diagnosis pipeline that always ran the
+same stages for a photograph. A fixed pipeline cannot answer a question that needs several kinds of information. ``Is my soil moisture good for tomatoes, and are there
+irrigation subsidies?'' needs the farm's own measurements \emph{and} a policy source; ``what is the weather doing and is my humidity unusual?'' needs forecast data \emph{and} the sensor log. In GAIA each
+request therefore goes to an \emph{agent}: a program in which a language model repeatedly chooses among typed tools, observes the result and continues until it can answer. There are two agents, exposed as REST endpoints
+and sharing one tool registry:
+
+\begin{itemize}
+\item \textbf{Agent A, the farm assistant}, takes a text question. There is no ``farm'' or ``open'' mode: the user simply asks, and the agent decides.
+\item \textbf{Agent B, the visual agronomist}, takes a crop photograph (and optionally a crop hint, GPS and a list of requested actions) and returns a structured assessment.
+\end{itemize}
+
+Both agents are stateless; the backend supplies the trusted context and the conversation history. A third service, translation, wraps both agents.
+
+\subsection{Graph of Agent A}
+
+Figure~\ref{fig:c4-agents} shows the graph of Agent A, implemented with LangGraph~\cite{langgraphdocs}. The nodes are: \emph{translate in} (detect the script of the question and translate it to English if needed),
+\emph{planner} (choose tool groups), \emph{tool loop} (the model calls tools, at most four rounds, each call time-limited), \emph{compose} (build the display from templates and tool results, and write a short advice text)
+and \emph{translate out} (translate the advice into the farmer's language).
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_agents}
+\caption{Graph of Agent A and the components it uses.}
+\label{fig:c4-agents}
+\end{figure}
+
+\subsubsection{The planner}
+A four-billion-parameter model chooses poorly when shown a dozen tools at once. The planner is a short structured-output call that returns which tool \emph{groups} the question needs: \texttt{farm} (the farmer's own data), \texttt{web},
+\texttt{policy}, \texttt{weather} and \texttt{shops}; the list may be empty for a greeting. Keyword rules act as additive backstops, so a question mentioning the farmer's soil moisture always includes the farm group even if the model forgot it; if the planner's
+output is unreadable the agent falls back to the keyword groups or, failing that, to all groups. Only the tools of the chosen groups are bound to the model for the tool loop.
+
+\subsubsection{Bounded tool loop}
+In each round the model may request one or more tool calls. Every call is validated (Section~\ref{sec:c4-tools}), executed with a time limit (45\,s by default) and its result appended to the conversation. The loop ends when the model answers
+without a tool call or after four rounds. A turn that already produced numbers is never lost: if the final language-model step fails after tools ran, the response has status \texttt{partial} and carries the deterministic notes and charts.
+
+\subsection{Tool Registry}\label{sec:c4-tools}
+
+Every tool has a typed argument model, a description that the language model sees, a time limit and a result with a status (\texttt{ok}, \texttt{no\_data}, \texttt{unavailable}, \texttt{error}) and a reason. The language
+model never writes SQL: it supplies arguments, and the tool code builds the query from a fixed template and binds the arguments as parameters. The farm identifier comes from the trusted context, not from the model.
+Table~\ref{tab:c4-tools} lists all twelve tools.
+
+\begin{table}[H]
+\centering
+\caption{The tool registry shared by both agents.}
+\label{tab:c4-tools}
+\footnotesize
+\begin{tabular}{|P{2.55cm}|P{3.55cm}|P{2.7cm}|P{3.5cm}|}
+\hline
+\textbf{Tool} & \textbf{Typed arguments} & \textbf{Source} & \textbf{Output / unavailable}\\\hline
+\texttt{farm\_telemetry\_query} & sensor, stat (mean, min, max, count, std, first, last, latest, series), range, resolution (auto, raw), show\_chart & windows and raw views & value, unit, count, window; chart; no\_data if empty\\\hline
+\texttt{farm\_coverage} & sensors (optional), range, show\_chart & coverage view & status per bucket, segments, strip chart\\\hline
+\texttt{farm\_semantic\_search} & query, source\_types, range, top\_k & knowledge view + embeddings & fused chunks; lexical only if embeddings unavailable (flagged partial)\\\hline
+\texttt{farm\_context} & focus (diagnosis, period, latest), range, around, sensors, window\_minutes & other farm tools & combined observations and coverage\\\hline
+\texttt{rover\_sessions} & range & sessions view & when the rover ran\\\hline
+\texttt{web\_search} & query & ddgs or Tavily & ranked results, institutional sources first\\\hline
+\texttt{policy\_search} & query, topic & official-domain search & official sources with as-of date and disclaimer\\\hline
+\texttt{remedy\_research} & condition, crop & web search & remedies with sources\\\hline
+\texttt{treatment\_verification} & condition, crop, treatment & web search & supporting or conflicting sources\\\hline
+\texttt{weather} & days (1--5) & Open-Meteo & daily forecast for the farm\\\hline
+\texttt{nearby\_shops} & kind, radius\_km & OpenStreetMap Overpass & shops with distance; needs location\\\hline
+\texttt{gemini\_second\_opinion} & none (image from the request) & Gemini, image only & short opinion; unavailable if not configured\\\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Time ranges}
+Time is the most error-prone argument for a model, so the model never computes dates. It supplies a token such as \texttt{day:-1} (yesterday), \texttt{last\_hours:6}, \texttt{last\_days:7}, \texttt{today}, \texttt{now} or
+\texttt{daypart:-1:morning}, or an explicit start and end; the code resolves it in the farm's time zone to a half-open interval and refuses spans of more than ninety days.
+
+\subsubsection{Farm tools}
+\textbf{Telemetry query.} The tool sums counts and sums over the closed five-minute windows inside the range and completes the edges and the open window from raw readings, so the statistic is exact; the result states its basis (windows, raw or a mix) and the number of readings.
+Missing data is never filled with zero. \textbf{Coverage.} The tool returns the status of each bucket and groups them into segments for a strip chart. \textbf{Semantic search.} The question is embedded through the backend, a vector query and a keyword query run on the knowledge view, and the lists are fused with
+Reciprocal Rank Fusion; when the embedding service is unavailable the tool reports it and returns the keyword results flagged as partial instead of failing. \textbf{Farm context.} The tool chains the others, for example finding the diagnosis chunk, taking its time and returning statistics and coverage around it,
+and keeps measured values, summaries and earlier diagnoses distinct.
+
+\subsubsection{External tools}
+\textbf{Web search} uses a keyless search library by default (Tavily if configured), removes e-mail addresses, phone numbers, identifiers and fine coordinates from the query and ranks institutional sources first. \textbf{Policy search} is a thin wrapper over the same
+provider: it adds the farm's state, searches government domains (\texttt{gov.in}, \texttt{nic.in}), keeps only official sources, extracts a publication date where possible and always attaches a disclaimer that eligibility and amounts change; if no official source is found it says so and does not guess.
+\textbf{Weather} uses the keyless Open-Meteo forecast service with the farm's coordinates (or the district geocoded). \textbf{Nearby shops} queries OpenStreetMap through the Overpass service and needs a location. \textbf{Remedy research} and \textbf{treatment verification} search for management advice and for sources that support or contradict a given
+treatment. \textbf{Second opinion} sends the \emph{image only} to Gemini, never farm data or notes.
+
+\subsection{LLM Routing}
+
+The agent talks to models through a router. The primary provider is a llama.cpp server~\cite{llamacpp} running Qwen3-VL-4B-Instruct through its OpenAI-compatible interface; the fallback is Gemini, whose model identifier is set in configuration and is not hard-coded. The router has four modes:
+\texttt{primary\_with\_fallback}, \texttt{primary\_only}, \texttt{fallback\_only} and \texttt{none}. Five rules apply:
+
+\begin{enumerate}
+\item The health of each provider is cached for at most fifteen seconds and then checked again, so the assistant recovers by itself when the model server is restarted.
+\item \textbf{Privacy is decided per turn.} Once any farm tool result is part of the turn, the cloud provider is skipped unless an explicit setting allows farm data in the cloud (it is off by default). A question about the farm therefore never reaches Gemini.
+\item The conversation and tool results are kept in plain dictionaries, so a mid-turn switch of provider never re-runs a tool.
+\item Errors are reported as short codes, never as provider text, URLs or keys.
+\item If no provider is available, the reply is an honest \texttt{unavailable} response with the reason \texttt{text\_llm\_unavailable}; nothing is invented.
+\end{enumerate}
+
+Which model is better for each task, and whether Gemini or Qwen should be primary, is a matter for testing with a small set of questions whose numeric answers are known; the router makes the choice a configuration change.
+
+\subsection{Translation Architecture}
+
+The translation service wraps the agents. A local detector classifies the text by Unicode script: Tamil and Kannada have scripts of their own, Devanagari is Hindi or Marathi and is resolved by the farmer's profile language, and Latin text is tested for English. English passes through unchanged;
+anything else is translated to English before the agent runs, and the advice text is translated back to the farmer's language afterwards. Numbers, units, crop and chemical names are replaced by opaque placeholders before translation, and the translated text must contain every placeholder exactly once; otherwise the next provider is tried, and if all
+fail the text is returned in English with a warning. The provider is a pluggable adapter chosen by an ordered list in the environment (\texttt{azure}, \texttt{google}, \texttt{bhashini}, \texttt{gemini}, \texttt{qwen}); a provider without a key is skipped, so commenting out a key switches it off. Results are cached.
+Only the \emph{advice} text is translated; all numeric sentences come from templates and never leave the machine.
+
+\subsection{Display Blocks and Guardrails}
+
+An agent does not return prose. It returns a \emph{display block}: a headline (at most about ninety characters), at most three notes, up to two charts, badges that say what the answer used (farm data, knowledge, web, policy, weather, shops, general knowledge, partial, translated),
+a short advice text (at most 280 characters) and up to two follow-up suggestions. A second part, \emph{details}, carries everything verbose: the tool trace, the sources, the provider and fallback information, the translation information, the planner decision, the latency and the English text. The application shows the first part and hides the second behind a Details button.
+
+\begin{itemize}
+\item \textbf{Templates.} Headlines and numeric notes are produced from per-language templates in English, Hindi, Marathi, Tamil and Kannada (sensor names, band labels such as dry, adequate or moist, and coverage statuses are localised). Digits stay ASCII.
+\item \textbf{Charts from code.} The model only chooses whether a chart is useful; the chart's data is attached from the tool result.
+\item \textbf{Numeric guardrail.} Every sentence of the advice text is checked: a number must match an authoritative observation, no exact pesticide dose may appear and MQ values may never be expressed in ppm; offending sentences are removed.
+\item \textbf{Sources.} Web and policy results carry identifiers and are listed with their domain and date.
+\end{itemize}
+
+\subsection{Call Flow of a Question}
+
+Figure~\ref{fig:c4-callflow-chat} shows the sequence of a question from the phone to the answer, including the embedding of the query by the backend.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_callflow_chat}
+\caption{Sequence of a chat question through the system.}
+\label{fig:c4-callflow-chat}
+\end{figure}
+
+\subsubsection{A worked example (illustrative)}
+Consider the question \emph{``Is my soil moisture fine for tomatoes, and is there any subsidy for drip irrigation?''} asked in Marathi. The following trace shows how the design handles it; it is an illustration of the intended behaviour and not a recorded run.
+The question is detected as Devanagari, resolved to Marathi from the profile and translated to English. The planner returns the groups \texttt{farm} and \texttt{policy}. In the tool loop the model calls \texttt{farm\_telemetry\_query} with sensor soil\_moisture, stat mean and range \texttt{last\_days:1}, which returns the mean,
+the count and the window basis, and \texttt{policy\_search} with the query ``drip irrigation subsidy'', which adds the farm's state, searches government domains and returns official sources with a disclaimer. The agent composes the headline and notes from the templates in Marathi (the soil-moisture mean, the band label and the reading count), attaches a line chart built from the tool result,
+adds a short advice sentence that is translated into Marathi after the numbers were protected, lists the official policy sources and marks the badges \emph{farm data} and \emph{policy}.
+
+\subsection{Agent B: Visual Agronomy}
+
+Agent B is a graph of eight nodes (validate, classify, vision-language model, decide, second opinion, context, research, compose). The image is first validated and checked (a non-plant image stops early with recapture advice), and an optional image classifier hook can provide a hint
+when a checkpoint is configured (it is disabled by default). The vision-language model receives the image and a strict JSON schema and returns the plant, the health status (healthy, unhealthy or uncertain), the possible diagnosis, the issue categories, the observable evidence, the assumptions, the severity, a rough confidence, the image quality and look-alike conditions; an invalid answer is repaired once.
+The \emph{decide} node judges the uncertainty and whether farm context and research are worth fetching; if they are requested, the farm-context tool is called with the time of the photograph and the research tools look up remedies and verify treatments.
+
+Three design rules protect the farmer. First, the response keeps the \textbf{visual} findings and the \textbf{environment} findings in separate blocks, and the environment block carries the note that conditions are context and not proof of cause. Second, diagnoses are phrased as possibilities and the confidence is a rough, uncalibrated indicator, in line with the literature. Third,
+the optional second opinion goes to Gemini with the image only. Figure~\ref{fig:c4-callflow-diagnose} shows the sequence.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_callflow_diagnose}
+\caption{Sequence of a diagnosis through the system.}
+\label{fig:c4-callflow-diagnose}
+\end{figure}

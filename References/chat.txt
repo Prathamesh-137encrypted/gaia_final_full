@@ -1,0 +1,274 @@
+User attachment
+the video is lagging too much and the image capturing is getting as above what is the problem
+
+Analysis output 1
+Analysis output 1
+I can see what's happening in your screenshot. There are two separate problems: the low-resolution preview is being enlarged and the high-resolution capture is producing corrupted image data.
+
+The good news is that your backend is receiving camera images. The problem is now in the camera capture/configuration pipeline, not the laptop-to-backend connection.
+
+1. Why the images look like this
+Low-resolution preview
+
+Blurry
+Your firmware captures at 160 × 120 pixels (QQVGA), and your dashboard stretches that image into a much larger display area.
+
+That explains much of the blurriness. The preview is being enlarged approximately 3–4 times in each dimension.
+
+High-quality photograph
+
+Corrupted
+Your firmware initializes the camera at QQVGA but subsequently changes it to VGA (640 × 480) for the high-quality capture.
+
+This is the likely source of the severe corruption: the camera frame buffers were allocated using the initial resolution, and then the code requests a much larger frame at runtime.
+
+There's another important detail: your camera is operating in RGB565 mode, not hardware JPEG mode. Espressif documents limitations on using larger-than-QVGA frame sizes with non-JPEG output on the original ESP32. Its camera driver also documents possible frame-data corruption in PSRAM DMA mode with non-JPEG formats. 
+
+GitHub
++2
+
+2. The correction I recommend
+Let's use a safer configuration:
+
+Operation
+
+Resolution
+
+Format
+
+Camera initialization
+
+QVGA 320 × 240
+
+RGB565
+
+Live preview
+
+QQVGA 160 × 120
+
+RGB565 converted to JPEG
+
+High-quality capture
+
+QVGA 320 × 240
+
+RGB565 converted to JPEG
+
+This ensures that the camera is initialized with a frame buffer large enough for its maximum capture resolution.
+
+It also avoids requesting VGA resolution from a non-JPEG camera on the ESP32.
+
+3. I've corrected the firmware
+GAIA Rover camera stability fix
+
+Updated firmware
+Download corrected ESP32-CAM firmware (.ino)
+
+Changes made:
+
+Setting
+
+Previous
+
+Corrected
+
+Maximum initialized resolution
+
+QQVGA
+
+QVGA
+
+Live preview
+
+QQVGA
+
+QQVGA
+
+High-quality capture
+
+VGA
+
+QVGA
+
+Frame buffers
+
+2 with PSRAM
+
+1
+
+Frame grabbing
+
+CAMERA_GRAB_LATEST
+
+CAMERA_GRAB_WHEN_EMPTY
+
+High-image JPEG quality
+
+25
+
+85
+
+Espressif recommends a single framebuffer for non-JPEG formats; multiple framebuffers are intended for JPEG operation. It also warns that RGB/YUV capture places significant memory pressure on ESP32, particularly with Wi-Fi active. 
+
+GitHub
++1
+
+4. What about the lag?
+Your current configuration uploads one image every 1.2 seconds.
+
+That means the theoretical maximum is:
+
+F
+P
+S
+=
+1
+1.2
+≈
+0.83
+FPS= 
+1.2
+1
+​
+ ≈0.83
+So the backend preview is essentially a sequence of still images, not smooth video.
+
+For now, I recommend keeping this configuration until image corruption is resolved.
+
+Later, we can use the ESP32's existing MJPEG endpoint:
+
+http://ESP32_IP:81/stream
+That provides a continuous stream directly from the ESP32 rather than repeatedly uploading individual images to Flask.
+
+5. What to do now
+Keep your Python backend unchanged.
+
+Keep your Nano disconnected for this camera-only test.
+
+Upload the corrected firmware.
+
+Open Serial Monitor at 115200 baud.
+
+Open your backend dashboard and click the high-quality capture button.
+
+Expected camera output:
+
+Camera initialized in RGB565 mode
+Frame buffers: 1
+Maximum RGB565 capture: QVGA 320x240
+
+Low frame: 160x120
+Low-resolution frame uploaded
+
+High frame: 320x240
+High-resolution image uploaded
+One final thing: Your sensor panel will continue showing No sensor data received while the Nano is disconnected. That is expected.
+
+If the high-resolution photograph still contains coloured stripes after this update, send me the new camera startup log, particularly the Detected camera sensor PID line. That will help establish whether there's an additional sensor-specific issue.
+
+23:48:43.712 -> cam_hal: FB-SIZE: 38400 != 153600
+23:48:43.712 -> Low-resolution camera capture failed
+23:48:43.759 -> cam_hal: FB-SIZE: 38400 != 153600
+
+here is a recurring message for thebabove code
+I've found the exact cause in the previous firmware. The camera resolution is being changed after initialization without reallocating its frame buffers.
+
+1. Understanding the error
+Your log says:
+
+cam_hal: FB-SIZE: 38400 != 153600
+These numbers correspond exactly to two RGB565 resolutions:
+
+Resolution
+
+Calculation
+
+Buffer size
+
+QQVGA (160 × 120)
+
+160 × 120 × 2
+
+38,400 bytes
+
+QVGA (320 × 240)
+
+320 × 240 × 2
+
+153,600 bytes
+
+In the previous firmware:
+
+Camera initializes at QVGA.
+
+Firmware changes the sensor to QQVGA using set_framesize().
+
+Later, it switches back to QVGA for a photograph.
+
+The camera driver still has the original buffer allocation.
+
+The camera driver requires a consistent frame size with its allocated buffers. Runtime changes can produce precisely this kind of mismatch. 
+
+GitHub
++1
+
+2. I've corrected the firmware again
+Revised version
+GAIA Rover — Fixed Frame Buffer Firmware
+
+Download corrected ESP32-CAM code (.ino)
+
+The important changes:
+
+Camera initializes at QVGA (320 × 240).
+
+Camera resolution never changes after initialization.
+
+Live preview is downsampled in software to 160 × 120.
+
+High-quality photographs use the original 320 × 240 frame.
+
+Both use software RGB565-to-JPEG conversion.
+
+Camera mutex is released before network uploads where possible.
+
+The software conversion uses Espressif's fmt2jpg() and frame2jpg() functions. 
+
+GitHub
++1
+
+3. What you need to do
+Replace your current ESP32 sketch with the downloaded file.
+
+Update your Wi-Fi credentials and laptop backend IP.
+
+Keep PSRAM enabled.
+
+Keep the Nano disconnected for this camera test.
+
+Upload and reset the ESP32-CAM.
+
+No changes to your Python backend are required.
+
+4. Expected Serial Monitor output
+Camera initialized in RGB565 mode
+
+Frame buffers: 1
+Fixed RGB565 sensor mode: QVGA 320x240
+
+Preview is downsampled to QQVGA in software
+
+Wi-Fi connected
+
+Camera frame: 320x240
+Low-resolution frame uploaded
+
+High-quality source frame: 320x240
+High-quality image uploaded
+What we're looking for
+The recurring FB-SIZE messages should disappear.
+
+One distinction: The preview will be 160 × 120, while the photograph will be 320 × 240. This gives you different image dimensions without changing the camera's actual operating resolution.
+
+I haven't compiled this against your locally installed Arduino-ESP32 package, so send me any compilation error verbatim. Also share the detected camera PID and PSRAM status from the next startup log if the images remain corrupted.
+

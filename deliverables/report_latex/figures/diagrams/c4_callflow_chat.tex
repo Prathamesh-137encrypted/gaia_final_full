@@ -1,0 +1,25 @@
+\scaledtikz{\begin{tikzpicture}[x=2.45cm,y=-0.72cm]
+\foreach \i/\n in {0/Farmer app,1/Backend,2/Agent A,3/Tools,4/DB views,5/LLM} {
+  \node[box,minimum width=20mm] at (\i,0) {\n};
+  \draw[dashed] (\i,0.55) -- (\i,19.6);
+}
+\draw[arr] (0,1.3) -- node[lbl,above]{POST /chat/stream} (1,1.3);
+\draw[arr] (1,2.3) -- node[lbl,above]{message, history, context + key} (2,2.3);
+\draw[arr] (2,3.3) -- node[lbl,above]{translate in, plan groups} (5,3.3);
+\draw[darr] (5,4.3) -- node[lbl,above]{groups (farm, web...)} (2,4.3);
+\draw[arr] (2,5.3) -- node[lbl,above]{question + bound tools} (5,5.3);
+\draw[darr] (5,6.3) -- node[lbl,above]{typed tool call} (2,6.3);
+\draw[arr] (2,7.3) -- node[lbl,above]{validated arguments} (3,7.3);
+\draw[arr] (3,8.3) -- node[lbl,above]{parameterized SQL} (4,8.3);
+\draw[darr] (4,9.3) -- node[lbl,above]{rows} (3,9.3);
+\draw[arr] (3,10.3) -- node[lbl,above]{embed query} (1,10.3);
+\draw[darr] (1,11.1) -- node[lbl,above]{768-d vector} (3,11.1);
+\draw[arr] (3,12.1) -- node[lbl,above]{vector + lexical, RRF} (4,12.1);
+\draw[darr] (3,13.1) -- node[lbl,above]{observations, charts} (2,13.1);
+\draw[arr] (2,14.1) -- node[lbl,above]{results, short advice} (5,14.1);
+\draw[darr] (5,15.1) -- node[lbl,above]{advice text} (2,15.1);
+\draw[arr] (2,16.1) -- (2.3,16.1) -- (2.3,16.8) -- (2,16.8);
+\node[lbl,anchor=west] at (2.35,16.45) {templates, guardrail, translate out};
+\draw[darr] (2,17.8) -- node[lbl,above]{display blocks} (1,17.8);
+\draw[darr] (1,18.8) -- node[lbl,above]{SSE: stage, final} (0,18.8);
+\end{tikzpicture}}

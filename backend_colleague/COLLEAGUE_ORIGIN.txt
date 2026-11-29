@@ -1,0 +1,4 @@
+﻿Source: https://github.com/Prathamesh-137encrypted/GAIA-Backend.git
+Commit: 2af3e912ba80f8e1a8636e36cfdab57b9c2eb566
+Copied: 2026-11-29 (unmodified copy, before any GAIA compatibility changes)
+

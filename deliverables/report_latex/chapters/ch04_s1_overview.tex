@@ -1,0 +1,103 @@
+\section{Design Principles and Overall Architecture}\label{sec:c4-overview}
+
+\noindent This chapter explains how GAIA is designed. It begins with the principles that guided every decision, then shows the
+overall architecture and the deployment on three machines, and describes who talks to whom. The following sections go into the
+hardware (Section~\ref{sec:c4-hardware}), the data and ingestion design (Section~\ref{sec:c4-data}), the agent ecosystem
+(Section~\ref{sec:c4-agents}), security and accounts (Section~\ref{sec:c4-security}) and the interface (Section~\ref{sec:c4-ui}).
+
+\subsection{Design Principles}
+
+\begin{enumerate}
+\item \textbf{Numbers come from code, never from a model.} A language model may phrase an answer but it never computes or invents a figure.
+Statistics are computed in SQL and Python, and the sentences that carry them are produced from fixed templates.
+\item \textbf{Agents decide, users do not choose modes.} A single question box serves every question. A planning step and a bounded tool
+loop decide whether the farm's data, the web, a policy source, the weather or nearby shops are needed, possibly several in one turn.
+\item \textbf{Local first, cloud as fallback.} The primary model runs on hardware the team controls. A cloud model is only a fallback and is
+never given farm data.
+\item \textbf{Each part owns its state.} The backend owns users, farms, telemetry, knowledge and conversations; the agents are stateless; the application
+holds only a session. Parts meet through documented interfaces so that each can be deployed on its own machine.
+\item \textbf{Say what is unknown.} Missing data is explained (switched off, no reading, offline); unavailable parts are reported honestly; diagnoses are
+possibilities.
+\item \textbf{Show little, hide detail.} The interface shows a headline, at most three short notes and a chart. Everything verbose is behind a Details button.
+\end{enumerate}
+
+\subsection{Overall Architecture}
+
+Figure~\ref{fig:c4-architecture} shows the architecture. The rover sends telemetry and images to the backend and receives switch state in the
+response. The Android application talks to the backend for everything except driving, which goes directly from the phone to the rover. The
+backend stores data in PostgreSQL with pgvector, hosts the embedding model and relays chat and diagnosis requests to the agents. The agents read the
+farm data through five read-only database views, call their models and external services, and return structured, display-ready responses.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_architecture}
+\caption{Overall architecture of GAIA.}
+\label{fig:c4-architecture}
+\end{figure}
+
+\subsection{Deployment on Three Machines}
+
+The system is deployed on three machines to demonstrate the separation of concerns (Figure~\ref{fig:c4-deployment}). The backend machine runs the
+FastAPI backend, PostgreSQL with pgvector and the embedding model server. The agents machine runs the agent service and the llama.cpp
+server that hosts the primary language model; it can be handed to someone else together with its models. The phone runs the application. The rover joins
+the same Wi-Fi network or hotspot.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_deployment}
+\caption{Deployment of GAIA on three machines and the rover.}
+\label{fig:c4-deployment}
+\end{figure}
+
+\subsection{Communication Matrix}
+
+Table~\ref{tab:c4-comm} lists every connection between the parts.
+
+\begin{table}[H]
+\centering
+\caption{Communication between the parts of GAIA.}
+\label{tab:c4-comm}
+\small
+\begin{tabular}{|P{2.5cm}|P{2.5cm}|P{2.8cm}|P{2.6cm}|P{2.4cm}|}
+\hline
+\textbf{From} & \textbf{To} & \textbf{Protocol} & \textbf{Authentication} & \textbf{Content}\\\hline
+Nano & ESP32-CAM & UART, 9600 baud, JSON lines & wiring & telemetry, commands\\\hline
+ESP32-CAM & Backend & HTTP POST/GET & device key header & telemetry, preview and capture JPEGs\\\hline
+Phone & Backend & REST and SSE, JSON & JWT (admin token for admin) & everything except driving\\\hline
+Phone & ESP32-CAM & HTTP, port 82 & control key header & joystick, state, obstacle distance\\\hline
+Backend & Agents & REST, SSE & service key & chat, diagnosis, translation, trusted context\\\hline
+Agents & PostgreSQL & SQL over TCP & read-only role & five views\\\hline
+Agents & Backend & REST & service key & query embeddings only\\\hline
+Backend & Embedding server & OpenAI-compatible REST & local & chunk and query vectors\\\hline
+Agents & Model servers & OpenAI-compatible REST & key or none & chat, vision, tool calling\\\hline
+Agents & External services & HTTPS & provider keys & search, weather, shops, translation\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Ownership of State}
+
+The backend is the only writer to the database and the only owner of conversation history. For every request to an agent it sends a \emph{trusted
+context} (farm identifier, language, farm profile) and the last few turns of the conversation, in English. The agents keep nothing between requests.
+A second consequence is that the identity of the farm is never taken from model output: the agent's tools take the farm identifier from the trusted context.
+The diagnosis result is stored by the backend, which also writes the diagnosis chunk; agents never write.
+
+\subsection{Readiness and Capabilities}
+
+Every part reports what it can do. The agent service answers \texttt{/readiness} and \texttt{/capabilities} with the state of the primary and fallback models, the
+vision model, the farm database, telemetry queries, embeddings, keyword search, web, policy, weather, shops and translation. The backend merges this with its own state
+(database, embeddings, scheduler) into \texttt{/api/v1/capabilities}, which the application shows as status chips. A database connection alone never
+makes semantic search ``ready'': it needs a compatible embedding model as well. The agent service re-checks the model server at most every fifteen seconds, so the assistant
+recovers by itself when the model server is restarted.
+
+\subsection{Journey of a Farmer's Request}
+
+\begin{enumerate}
+\item The farmer types a question in Marathi in the Ask tab. The application sends it to the backend with the farmer's token.
+\item The backend authenticates the farmer, finds their farm, adds the last turns of the conversation and sends the request to the agent service with the
+service key and the trusted context.
+\item The agent detects the script, translates the question into English and the planner decides which tool groups are needed.
+\item In the tool loop the model asks for typed tool calls. Each call is validated, turned into a parameterized query on the read-only views, and its result is returned.
+\item The agent builds the display: numeric notes from per-language templates, charts from the tool results, a short advice text translated into Marathi.
+\item The backend streams stage updates to the phone, stores the conversation and sends the final display blocks. The application shows a headline, notes, a chart and badges,
+and a Details button for the tool trace, sources and model information.
+\end{enumerate}

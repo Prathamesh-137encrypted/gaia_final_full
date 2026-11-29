@@ -1,0 +1,20 @@
+\scaledtikz{\begin{tikzpicture}
+\node[gbox,text width=20mm] (n0) at (0,0) {\textbf{Request}\\message, history,\\trusted context};
+\node[box,text width=22mm] (n1) at (3.6,0) {\textbf{Translate in}\\detect script,\\to English};
+\node[box,text width=24mm] (n2) at (7.4,0) {\textbf{Planner}\\tool groups:\\farm, web, policy,\\weather, shops};
+\node[box,text width=24mm] (n3) at (11.6,0) {\textbf{Tool loop}\\bound tools,\\at most 4 rounds};
+\node[box,text width=26mm] (n4) at (16.0,0) {\textbf{Compose}\\notes from templates,\\charts from results};
+\node[box,text width=22mm] (n5) at (20.0,0) {\textbf{Translate out}\\advice text only};
+\node[gbox,text width=20mm] (n6) at (23.6,0) {\textbf{Response}\\display blocks,\\details};
+\draw[arr] (n0) -- (n1); \draw[arr] (n1) -- (n2); \draw[arr] (n2) -- (n3); \draw[arr] (n3) -- (n4); \draw[arr] (n4) -- (n5); \draw[arr] (n5) -- (n6);
+\path (n3) edge[arr,loop above] node[lbl,above] {call, observe} (n3);
+\node[box,text width=46mm] (reg) at (11.6,-3.6) {\textbf{Tool registry}\\farm\_telemetry\_query, farm\_coverage, farm\_semantic\_search, farm\_context, rover\_sessions, web\_search, policy\_search, remedy\_research, treatment\_verification, weather, nearby\_shops, gemini\_second\_opinion};
+\node[box,text width=34mm] (rt) at (4.8,-3.6) {\textbf{LLM router}\\llama.cpp Qwen3-VL (primary)\\Gemini (fallback, no farm data)};
+\node[box,text width=34mm] (gd) at (18.4,-3.6) {\textbf{Guardrails}\\numbers checked against\\observations, citations};
+\node[db,text width=26mm] (dbv) at (11.6,-7.4) {5 read-only views\\(PostgreSQL)};
+\draw[barr] (n3.south) -- (reg.north);
+\draw[barr] (reg.south) -- (dbv.north);
+\draw[darr] (rt.north) -- (n2.south);
+\draw[darr] (rt.north east) -- (n3.south west);
+\draw[arr] (gd.north) -- (n4.south);
+\end{tikzpicture}}

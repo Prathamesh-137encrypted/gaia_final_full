@@ -1,0 +1,52 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment & secrets (keep template tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+
+# Local runtime storage, uploads, datasets & dev databases (root-anchored so app/infrastructure/storage is tracked)
+/data/
+/datasets/
+/storage/
+/uploads/
+/pgdata/
+/tmp/
+/temp/
+*.db
+*.sqlite
+*.sqlite3
+
+# Model weights & caches (never store in Backend repo)
+.cache/
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.onnx
+
+# Logs & IDE metadata
+*.log
+/logs/
+.vscode/
+.idea/
+.DS_Store

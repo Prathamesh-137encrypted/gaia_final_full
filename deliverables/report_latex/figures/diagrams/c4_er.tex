@@ -1,0 +1,33 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{ent/.style={nohyph,draw,rectangle split,rectangle split parts=2,align=left,font=\fontsize{8}{9.5}\selectfont,fill=white,inner sep=3pt,text width=54mm,rectangle split part fill={black!15,white}}}
+% column 1: accounts and devices
+\node[ent] (us) at (0,0) {\textbf{users}\nodepart{second}id, name, username, phone,\\password\_hash, language,\\theme, status};
+\node[ent] (fa) at (0,-3.4) {\textbf{farms}\nodepart{second}id, owner\_user\_id, name,\\state, district, timezone, lat, lon};
+\node[ent] (de) at (0,-6.8) {\textbf{devices}\nodepart{second}id, farm\_id, key\_hash,\\soil\_dry\_raw, soil\_wet\_raw,\\last\_ip, last\_seen};
+\node[ent] (sw) at (0,-10.2) {\textbf{device\_switches}\nodepart{second}device\_id, toggle, desired,\\reported, enabled\_since};
+\node[ent] (ot) at (0,-13.0) {\textbf{otp\_requests}\nodepart{second}user\_id, purpose, status,\\otp\_hash, expires\_at, attempts};
+% column 2: time series
+\node[ent] (rd) at (10.2,0) {\textbf{sensor\_readings}\nodepart{second}farm\_id, device\_id, sensor,\\ts, value (unique per ts)};
+\node[ent] (wi) at (10.2,-3.4) {\textbf{sensor\_windows}\nodepart{second}5 min: count, sum\_value,\\sum\_sq, min, max, first, last};
+\node[ent] (co) at (10.2,-6.8) {\textbf{sensor\_coverage}\nodepart{second}bucket\_start, status,\\readings, expected};
+\node[ent] (se) at (10.2,-10.2) {\textbf{sensor\_state\_events}\nodepart{second}device\_id, toggle, state,\\ts, source};
+\node[ent] (rs) at (10.2,-13.0) {\textbf{rover\_sessions}\nodepart{second}started\_at, last\_data\_at,\\ended\_at, status, chunk\_id};
+% column 3: knowledge, diagnoses, chat
+\node[ent] (kc) at (20.4,0) {\textbf{knowledge\_chunks}\nodepart{second}source\_type, source\_id, title,\\content, embedding vector(768),\\embed\_model, time\_start, tsv};
+\node[ent] (fn) at (20.4,-3.6) {\textbf{farm\_notes}\nodepart{second}text\_original, lang, text\_en};
+\node[ent] (dg) at (20.4,-6.4) {\textbf{diagnoses}\nodepart{second}image\_path, crop\_hint,\\status, result (JSON)};
+\node[ent] (cs) at (20.4,-9.6) {\textbf{chat\_sessions}\nodepart{second}user\_id, farm\_id, title};
+\node[ent] (cm) at (20.4,-12.6) {\textbf{chat\_messages}\nodepart{second}role, content, content\_en,\\display (JSON), meta (JSON)};
+\draw[arr] (us.south) -- node[lbl,right]{owns} (fa.north);
+\draw[arr] (fa.south) -- node[lbl,right]{registers} (de.north);
+\draw[arr] (de.south) -- node[lbl,right]{switches} (sw.north);
+\draw[arr] (us.west) -- ++(-1.0,0) |- node[lbl,pos=0.15,left]{requests} (ot.west);
+\draw[arr] (de.east) -- ++(1.4,0) |- node[lbl,pos=0.15,right]{frames} (rd.west);
+\draw[arr] (rd.south) -- node[lbl,right]{aggregated} (wi.north);
+\draw[arr] (wi.south) -- node[lbl,right]{bucketed} (co.north);
+\draw[arr] (se.north) -- node[lbl,right]{explains gaps} (co.south);
+\draw[arr] (rs.east) -- ++(1.3,0) |- node[lbl,pos=0.15,left]{summarised} ([yshift=-4mm]kc.west);
+\draw[arr] (fn.west) -- ++(-1.1,0) |- ([yshift=4mm]kc.west);
+\draw[arr] (dg.west) -- ++(-1.6,0) |- node[lbl,pos=0.1,left]{chunk} ([yshift=-9mm]kc.west);
+\draw[arr] (cs.south) -- node[lbl,right]{1 to many} (cm.north);
+\end{tikzpicture}}

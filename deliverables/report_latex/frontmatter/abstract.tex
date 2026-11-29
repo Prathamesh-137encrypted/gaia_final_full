@@ -1,0 +1,30 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Smallholder farmers lose a significant share of their yield to diseases, pests and nutrient deficiencies that are noticed
+only after the damage has spread. Existing digital tools are reactive: the farmer must first notice a problem, photograph it and
+submit it, and no widely used tool combines visual diagnosis with a conversational assistant that knows the farm's own
+measurements. This report presents \textbf{GAIA}, an end-to-end application that closes this gap with a small field rover,
+an Android application and an ecosystem of generative-AI agents.
+
+The rover (ESP32-CAM and Arduino Nano) carries a DHT11 temperature and humidity sensor, switchable MQ-5 and MQ-6 gas sensors,
+a soil-moisture probe, an HC-SR04 obstacle sensor and a camera, and is driven by two geared motors through an L298N driver. A
+FastAPI backend validates and filters telemetry according to sensor switch state and warm-up, aggregates it into exact
+five-minute windows, records why data is missing (switched off, no reading, offline), detects rover sessions, and builds
+template-written knowledge chunks that are embedded into PostgreSQL with pgvector. Two stateless REST agents,
+a farm assistant and a visual-agronomy agent, built with LangGraph, decide for themselves which of twelve typed tools to use:
+exact SQL statistics through five read-only database views, hybrid vector and keyword retrieval with reciprocal rank
+fusion, web, policy, weather and nearby-shop search, and image diagnosis. A local Qwen3-VL-4B model served by llama.cpp is the
+primary model and Gemini is a fallback that never receives farm data. Numbers shown to the farmer come from code and
+per-language templates, not from the model; translation is a pluggable pipeline covering English, Hindi, Marathi, Tamil and
+Kannada. The application shows headlines, at most three short notes and charts, and keeps all verbose information behind a
+Details button. Sign-up is admin-approved, with a one-time password sent from the administrator's own phone.
+
+The system comprises about 9,500 lines of Python in the backend and agents and a 54-file Flutter application, with 125, 255
+and 137 automated tests passing in the backend, agents and application respectively. Integration checks against real
+PostgreSQL and real HTTP servers confirmed that the agents' statistics equal the raw-data ground truth exactly. Live model
+inference, the application on a device and the drive firmware on the rover remain to be verified and are reported as such.
+
+\vspace{6pt}
+\noindent\textbf{Keywords:} agentic AI, retrieval-augmented generation, vision-language model, precision agriculture, IoT rover, LangGraph, pgvector, multilingual
+\clearpage

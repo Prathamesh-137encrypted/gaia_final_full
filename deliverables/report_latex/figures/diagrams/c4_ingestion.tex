@@ -1,0 +1,24 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{wide/.style={box,text width=52mm,minimum height=9mm}}
+\node[gbox,text width=52mm] (n0) at (0,0) {\textbf{Nano frame} (1 per second)\\ESP32 forwards it unchanged};
+\node[wide] (n1) at (0,-1.8) {POST /api/telemetry\\authenticate X-Device-Key};
+\node[wide] (n2) at (0,-3.6) {parse JSON, ignore unknown keys\\drop duplicate seq};
+\node[wide] (n3) at (0,-5.4) {\textbf{filter per sensor}\\DHT valid, MQ enabled + warm, soil toggle};
+\node[wide] (n4) at (0,-7.2) {store raw rows, update heartbeat\\and session, mark window dirty};
+\node[wide] (n5) at (0,-9.0) {respond with desired switches\\\{ok, stored, mq5, mq6, soil\}};
+\node[zone,fit=(n0)(n1)(n2)(n3)(n4)(n5),inner sep=9pt] (zhot) {};
+\node[zlbl] at (zhot.north) {HOT PATH (EVERY FRAME)};
+\node[wide] (s1) at (9.8,-1.8) {\textbf{close windows} older than\\5 min + 90 s grace};
+\node[wide] (s2) at (9.8,-3.6) {write sensor\_windows and\\sensor\_coverage buckets};
+\node[wide] (s3) at (9.8,-5.4) {anomaly check $\rightarrow$ event chunk\\session idle 10 min $\rightarrow$ session chunk};
+\node[wide] (s4) at (9.8,-7.2) {daily ~00:05 local $\rightarrow$ daily chunk\\prune raw older than 30 days};
+\node[wide] (s5) at (9.8,-9.0) {embed worker: chunk text $\rightarrow$ 768-d\\vector, retry with back-off};
+\node[zone,fit=(s1)(s2)(s3)(s4)(s5),inner sep=9pt] (zbg) {};
+\node[zlbl] at (zbg.north) {SCHEDULER (EVERY 60 S)};
+\node[db,text width=26mm] (db1) at (4.9,-12.0) {PostgreSQL\\+ pgvector};
+\draw[arr] (n0) -- (n1); \draw[arr] (n1) -- (n2); \draw[arr] (n2) -- (n3); \draw[arr] (n3) -- (n4); \draw[arr] (n4) -- (n5);
+\draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3); \draw[arr] (s3) -- (s4); \draw[arr] (s4) -- (s5);
+\draw[arr] (n4.east) -- ++(1.3,0) |- node[lbl,pos=0.2,above]{dirty marks} (s1.west);
+\draw[barr] (zhot.south) |- (db1.west);
+\draw[barr] (zbg.south) |- (db1.east);
+\end{tikzpicture}}

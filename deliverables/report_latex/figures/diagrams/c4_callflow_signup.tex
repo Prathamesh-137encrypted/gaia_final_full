@@ -1,0 +1,21 @@
+\scaledtikz{\begin{tikzpicture}[x=2.6cm,y=-0.74cm]
+\foreach \i/\n in {0/Farmer app,1/Backend,2/Database,3/Admin app,4/SMS app} {
+  \node[box,minimum width=22mm] at (\i,0) {\n};
+  \draw[dashed] (\i,0.55) -- (\i,17.4);
+}
+\draw[arr] (0,1.3) -- node[lbl,above]{POST /auth/signup-request (name, phone, language)} (1,1.3);
+\draw[arr] (1,2.3) -- node[lbl,above]{user pending + otp request} (2,2.3);
+\draw[darr] (1,3.3) -- node[lbl,above]{request\_id, pending} (0,3.3);
+\draw[arr] (3,4.5) -- node[lbl,above]{GET /admin/requests} (1,4.5);
+\draw[arr] (3,5.5) -- node[lbl,above]{POST send-otp} (1,5.5);
+\draw[arr] (1,6.5) -- node[lbl,above]{store OTP hash, status sent} (2,6.5);
+\draw[darr] (1,7.5) -- node[lbl,above]{otp, static message, phone} (3,7.5);
+\draw[arr] (3,8.5) -- node[lbl,above]{sms:phone?body=message} (4,8.5);
+\draw[darr] (4,9.5) -- node[lbl,above,pos=0.55]{admin taps send: SMS to the farmer} (0,9.5);
+\draw[arr] (0,10.8) -- node[lbl,above]{POST /auth/verify-otp} (1,10.8);
+\draw[arr] (1,11.8) -- node[lbl,above]{check hash, expiry, attempts} (2,11.8);
+\draw[darr] (1,12.8) -- node[lbl,above]{setup\_token} (0,12.8);
+\draw[arr] (0,14.0) -- node[lbl,above]{POST /auth/complete (username, password)} (1,14.0);
+\draw[arr] (1,15.0) -- node[lbl,above]{create farm, hash password, activate} (2,15.0);
+\draw[darr] (1,16.0) -- node[lbl,above]{access and refresh tokens} (0,16.0);
+\end{tikzpicture}}

@@ -1,0 +1,26 @@
+\scaledtikz{\begin{tikzpicture}
+\node[box,text width=26mm] (ph) at (0,0) {\textbf{Flutter app}\\Android};
+\node[zone,fit=(ph),inner sep=10pt] (zph) {};
+\node[zlbl] at (zph.north) {MACHINE 3: PHONE};
+\node[box,text width=26mm] (rv) at (0,-4.6) {\textbf{Rover}\\ESP32-CAM + Nano\\motors, sensors};
+\node[zone,fit=(rv),inner sep=10pt,dashed] (zrv) {};
+\node[zlbl] at (zrv.south) {ROVER (SAME WI-FI)};
+\node[box,text width=28mm] (bk) at (7.6,1.6) {\textbf{FastAPI backend}\\:8000};
+\node[db,text width=26mm] (pg) at (7.6,-1.0) {PostgreSQL\\+ pgvector :5432};
+\node[box,text width=28mm] (em) at (7.6,-3.5) {\textbf{Embedding server}\\llama.cpp :11436};
+\node[zone,fit=(bk)(pg)(em),inner sep=10pt] (zbk) {};
+\node[zlbl] at (zbk.north) {MACHINE 1: BACKEND PC};
+\node[box,text width=28mm] (ag) at (15.4,1.6) {\textbf{FastAPI agents}\\:8010};
+\node[box,text width=28mm] (ll) at (15.4,-1.0) {\textbf{llama.cpp}\\Qwen3-VL-4B :11435};
+\node[box,text width=28mm,dashed] (ge) at (15.4,-3.5) {Gemini API\\(optional fallback)};
+\node[zone,fit=(ag)(ll)(ge),inner sep=10pt] (zag) {};
+\node[zlbl] at (zag.north) {MACHINE 2: AGENTS PC};
+\draw[barr] (zph) -- node[lbl,above]{REST, SSE} (zbk.west |- ph);
+\draw[arr] (zrv) -- node[lbl,above,sloped]{telemetry, JPEG} (zbk.west |- rv);
+\draw[darr] (ph.south) -- node[lbl,right]{joystick, state} (rv.north);
+\draw[barr] (bk) -- node[lbl,above]{REST + service key} (ag);
+\draw[arr] (zag.west |- pg) -- node[lbl,above]{SQL, 5 views} (pg.east);
+\draw[arr] (ag) -- (ll);
+\draw[darr] (ll) -- (ge);
+\node[font=\fontsize{8}{9.5}\selectfont,text width=70mm,align=left,anchor=north west] at (-1.2,-7.4) {All three machines sit on one Wi-Fi network or hotspot. Ports and keys are set in the \texttt{.env} files.};
+\end{tikzpicture}}

@@ -1,0 +1,73 @@
+# Environment files & credentials (keep templates trackable)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*secret*.json
+
+# Python virtual environments & bytecode/test caches
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Hugging Face, Torch & local caches
+.cache/
+tmp_hf_cache/
+hf_cache/
+torch_cache/
+
+# Temporary files, uploads, storage & logs (root-anchored so source packages are never masked)
+/tmp/
+/temp/
+/storage/
+/uploads/
+/logs/
+*.log
+*.tmp
+*.bak
+*.db
+*.sqlite
+*.sqlite3
+
+# Datasets, sample media & downloaded archives
+/data/
+/datasets/
+/samples/
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# PostgreSQL / local DB files
+/pgdata/
+
+# Trained checkpoints, LoRA adapters & generated model artifacts
+# Track only lightweight evaluation reports in outputs/
+/outputs/*
+!/outputs/eval_*.json
+*.gguf
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.ckpt
+*.onnx
+adapter_model.*
+
+# Local IDE metadata & OS artifacts
+.vscode/
+.idea/
+.DS_Store

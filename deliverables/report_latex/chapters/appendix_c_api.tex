@@ -1,0 +1,73 @@
+\clearpage
+\chapter*{Appendix C: REST API Summary}
+\addcontentsline{toc}{chapter}{Appendix C: REST API Summary}
+
+The tables list the endpoints as declared in the code. ``Bearer'' means the access token of a farmer; ``admin'' means the admin token; ``service key'' means the shared key of the agent service; ``device key'' and ``control key'' are the rover's keys.
+
+\begin{longtable}{|P{3.3cm}|P{4.0cm}|P{1.9cm}|P{3.4cm}|}
+\caption{Backend public API (\texttt{/api/v1}).}\\
+\hline
+\textbf{Area} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\\hline\endfirsthead
+\hline
+\textbf{Area} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\\hline\endhead
+Accounts & \texttt{POST /auth/signup-request} & none & request an account\\\hline
+ & \texttt{GET /auth/signup-request/\{id\}} & none & poll the status\\\hline
+ & \texttt{POST /auth/verify-otp} & none & verify the code, get a setup token\\\hline
+ & \texttt{GET /auth/username-available} & none & check a username\\\hline
+ & \texttt{POST /auth/complete} & setup token & set username and password\\\hline
+ & \texttt{POST /auth/login} & none & login by username or phone\\\hline
+ & \texttt{POST /auth/refresh} & refresh token & new access token\\\hline
+ & \texttt{POST /auth/reset-request} & none & start a password reset\\\hline
+Profile & \texttt{GET, PATCH /me} & Bearer & profile, language, theme, farm\\\hline
+Admin & \texttt{POST /admin/login} & none & admin token\\\hline
+ & \texttt{GET /admin/overview} & admin & active users, pending, rovers online\\\hline
+ & \texttt{GET /admin/requests} & admin & list requests\\\hline
+ & \texttt{POST /admin/requests/\{id\}/send-otp} & admin & new OTP and message\\\hline
+ & \texttt{POST /admin/requests/\{id\}/reject} & admin & reject\\\hline
+ & \texttt{GET /admin/users}, \texttt{POST /admin/users/\{id\}/disable} & admin & list, disable\\\hline
+ & \texttt{GET, POST /admin/devices} & admin & list, register a rover\\\hline
+Data & \texttt{GET /home} & Bearer & tiles, note, rover state\\\hline
+ & \texttt{GET /sensors/\{sensor\}/series} & Bearer & series, coverage, stats\\\hline
+Rover & \texttt{GET /rover/status} & Bearer & status, switches, control info\\\hline
+ & \texttt{POST /rover/switches} & Bearer & set soil, MQ-5, MQ-6\\\hline
+ & \texttt{GET /rover/preview} & Bearer & latest preview JPEG\\\hline
+ & \texttt{POST /rover/capture} & Bearer & request a capture\\\hline
+ & \texttt{GET /rover/capture/\{id\}}, \texttt{.../image} & Bearer & status, image\\\hline
+Chat & \texttt{POST /chat} & Bearer & one answer\\\hline
+ & \texttt{POST /chat/stream} & Bearer & SSE: session, stage, final\\\hline
+ & \texttt{GET /chat/sessions}, \texttt{/chat/sessions/\{id\}} & Bearer & history\\\hline
+Diagnose & \texttt{POST /diagnoses} & Bearer & upload image, returns 202\\\hline
+ & \texttt{GET /diagnoses}, \texttt{/diagnoses/\{id\}}, \texttt{/diagnoses/\{id\}/image} & Bearer & list, result, image\\\hline
+Notes & \texttt{POST, GET /notes} & Bearer & farm notes\\\hline
+System & \texttt{GET /health}; \texttt{GET /capabilities} & none; Bearer & health; merged readiness\\\hline
+\end{longtable}
+
+\begin{longtable}{|P{3.3cm}|P{4.0cm}|P{1.9cm}|P{3.4cm}|}
+\caption{Rover endpoints of the backend and internal endpoints.}\\
+\hline
+\textbf{Area} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\\hline\endfirsthead
+\hline
+\textbf{Area} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\\hline\endhead
+Rover to backend & \texttt{POST /api/telemetry} & device key & telemetry frame; flat switch response\\\hline
+ & \texttt{POST /api/camera/low} & device key & preview JPEG\\\hline
+ & \texttt{GET /api/camera/command} & device key & pending capture id or 0\\\hline
+ & \texttt{POST /api/camera/high?request\_id=N} & device key & capture JPEG\\\hline
+Internal & \texttt{POST /internal/v1/embed} & service key & embed texts (query or document)\\\hline
+ & \texttt{GET /internal/v1/embed/health} & service key & embedding readiness\\\hline
+\end{longtable}
+
+\begin{longtable}{|P{3.3cm}|P{4.0cm}|P{1.9cm}|P{3.4cm}|}
+\caption{Agent service API and rover control API.}\\
+\hline
+\textbf{Service} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\\hline\endfirsthead
+\hline
+\textbf{Service} & \textbf{Endpoint} & \textbf{Auth} & \textbf{Purpose}\\\hline\endhead
+Agents (:8010) & \texttt{POST /internal/v1/agent-a/chat} & service key & question; JSON or SSE\\\hline
+ & \texttt{POST /internal/v1/agent-b/diagnose} & service key & photo diagnosis (multipart)\\\hline
+ & \texttt{POST /internal/v1/translate} & service key & translate texts\\\hline
+ & \texttt{GET /readiness}, \texttt{/capabilities} & service key & readiness documents\\\hline
+ & \texttt{GET /health} & none & process health\\\hline
+Rover (:82) & \texttt{POST /api/drive} & control key & throttle and steer, or left and right\\\hline
+ & \texttt{POST /api/stop}, \texttt{POST /api/config} & control key & stop; obstacle distance\\\hline
+ & \texttt{GET /api/state} & control key & distance, obstacle, driving\\\hline
+\end{longtable}

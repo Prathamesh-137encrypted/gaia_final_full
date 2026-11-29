@@ -1,0 +1,19 @@
+# GAIA agents - pinned to versions verified to install and import on Python 3.14 (Windows).
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+starlette==1.10.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pydantic-settings==2.16.3
+httpx==0.29.0
+anyio==4.16.0
+SQLAlchemy==2.1.9
+psycopg[binary]==3.3.9
+langchain-core==1.8.5
+langchain-openai==1.8.5
+langchain-google-genai==4.5.3
+langgraph==1.2.24
+ddgs==9.16.1
+pillow==13.0.0
+numpy==2.5.5
+tzdata==2026.6

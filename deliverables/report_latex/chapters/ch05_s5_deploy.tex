@@ -1,0 +1,55 @@
+\section{Deployment, Technology Stack and Run Procedure}\label{sec:c5-deploy}
+
+\subsection{Technology Stack}
+
+\begin{table}[H]
+\centering
+\caption{Technology stack (versions are those installed and tested in the development environment).}
+\label{tab:c5-stack}
+\small
+\begin{tabular}{|P{2.4cm}|P{3.8cm}|P{6.4cm}|}
+\hline
+\textbf{Layer} & \textbf{Technology} & \textbf{Use}\\\hline
+Firmware & Arduino C++, Arduino-ESP32 core 3.x, DHT library, \texttt{esp\_camera}, FreeRTOS, \texttt{esp\_http\_server} & sensors, camera, servers, tasks\\\hline
+Database & PostgreSQL 18, pgvector 0.8.6, \texttt{pg\_trgm} & storage, vectors (HNSW), full text (GIN), views and roles\\\hline
+Backend & Python 3.14, FastAPI, SQLAlchemy 2, psycopg 3, Pydantic, PyJWT, argon2-cffi, httpx, Pillow & API, ingestion, scheduler, gateway\\\hline
+Agents & FastAPI 0.165, LangGraph 1.2, langchain-core 1.8, langchain-openai 1.8, langchain-google-genai 4.5, SQLAlchemy 2.1, psycopg 3.3, ddgs 9.16 & agent graphs, tools, routing\\\hline
+Models & llama.cpp server; Qwen3-VL-4B-Instruct (Q4\_K\_M GGUF) with its vision projector; an embedding model such as EmbeddingGemma-300M; optional Gemini & chat, tool calling, vision, embeddings, fallback\\\hline
+External services & Open-Meteo, OpenStreetMap Overpass, DuckDuckGo (ddgs) or Tavily, Azure / Google / Bhashini / Gemini translation & weather, shops, search, translation\\\hline
+Application & Flutter 3.35, Dart 3.9, provider, fl\_chart, http, image\_picker, url\_launcher & Android client\\\hline
+Testing & pytest, flutter\_test & automated tests\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Machine 1: Backend}
+
+\begin{enumerate}
+\item Install PostgreSQL with pgvector and create the database; enable the extensions (\texttt{CREATE EXTENSION vector;} and \texttt{pg\_trgm}). A throwaway development cluster can be created and started with \texttt{scripts/dev\_postgres.ps1}.
+\item Create a Python environment, install \texttt{requirements.txt} and copy \texttt{.env.example} to \texttt{.env}. Set the database URL, a long random JWT secret, the administrator username and an argon2 password hash, the agent service key, the agent address and the embedding settings.
+\item Run \texttt{python -m scripts.init\_db} to create the schema, the views and the read-only role (setting the role's password in the environment). Optionally run \texttt{python -m scripts.seed\_dev} to load the demonstration farmer and synthetic data.
+\item Start the embedding model with \texttt{scripts/start\_embedding.ps1} (llama.cpp~\cite{llamacpp} with the embedding model file, for example EmbeddingGemma-300M~\cite{embeddinggemma}, and the same alias as in the configuration), then start the backend with \texttt{uvicorn app.main:app --host 0.0.0.0 --port 8000}.
+\item To let the agents machine read the views, allow its address in \texttt{pg\_hba.conf} for the read-only role, make PostgreSQL listen on the network address and open the port in the firewall.
+\end{enumerate}
+
+\subsection{Machine 2: Agents}
+
+\begin{enumerate}
+\item Create a Python environment and install \texttt{requirements.txt}; copy \texttt{.env.example} to \texttt{.env}. Set the service key (equal to the backend's), the read-only database URL, the backend address (used only for query embeddings), the router mode, and optionally the Gemini key and model, the translation providers and keys, and the search provider.
+\item Fetch the model files with \texttt{scripts/setup\_models.ps1} (the quantised model and its vision projector); the repository name is a parameter because model repositories move and must be confirmed. Nothing is downloaded unless the script is run.
+\item Start the model server with \texttt{scripts/start\_llama.ps1} (the script enables native tool calling and the vision projector and waits for the health endpoint), then the agent service with \texttt{scripts/start\_agents.ps1}. The order is not critical because the agents recover when the model server appears.
+\item Check with \texttt{scripts/status.ps1}, which prints a concise status without keys or connection strings.
+\end{enumerate}
+
+\subsection{Machine 3: Phone and Rover}
+
+Build the application with Flutter and install it on an Android phone, then enter the backend address on the sign-in screen. For the rover, flash the Nano and ESP32 sketches (Appendix~D), set the Wi-Fi name and password, the backend address, the device key and the control key in the ESP32 sketch, and power the rover on the same Wi-Fi network or hotspot as the phone and the backend.
+
+\subsection{Networking Notes}
+
+All machines must be on one network. The ESP32 reaches the backend at the backend machine's local address on port 8000, and the phone reaches the rover at the address that the backend stores from the rover's requests (port 82 for driving). The agents reach the backend on port 8000 for embeddings and PostgreSQL on port 5432 for the views. Windows firewalls on the backend machine need rules for ports 8000 and 5432.
+Keys are transmitted in headers over plain HTTP on the local network, acceptable for a prototype.
+
+\subsection{Operational Checks}
+
+The agent service answers \texttt{/readiness} and \texttt{/capabilities}; the backend merges these into \texttt{/api/v1/capabilities}, and the application's system-status sheet shows chips for each capability. A healthy deployment shows the backend database, the embedding model, the agents, the language model, the farm database and (when configured) web search, translation, weather and shops as available.
+If the model server is stopped, the language-model chip turns red, the assistant answers that it is unavailable and recovers within about fifteen seconds of the server returning.

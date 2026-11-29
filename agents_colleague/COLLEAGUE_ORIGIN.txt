@@ -1,0 +1,4 @@
+﻿Source: https://github.com/Prathamesh-137encrypted/GAIA-Agentic-Engine.git
+Commit: 90fd22fe4b0384eef97321f4517a9e42e7757a96
+Copied: 2026-11-29 (unmodified copy, before any GAIA compatibility changes)
+

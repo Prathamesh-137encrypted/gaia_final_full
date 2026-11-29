@@ -1,0 +1,22 @@
+# secrets / local config
+.env
+**/.env
+!**/.env.example
+
+# python
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# local data
+backend/.devpg/
+backend/data/
+agents/models/
+*.gguf
+
+# flutter
+frontend/build/
+frontend/.dart_tool/
+frontend/android/local.properties

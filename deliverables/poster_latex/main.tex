@@ -1,0 +1,182 @@
+% ============================================================================
+%  GAIA - project poster, ARCH E2 landscape (38 x 26 in = 965.2 x 660.4 mm)
+%  Layout follows the department's reference poster. Everything is placed on a
+%  millimetre grid (origin = lower-left corner of the page).
+%  Compile with pdfLaTeX (Overleaf default) TWO times (page-relative drawing).
+%  Images: put the files named below into  figures/  -  until then a dashed slot is shown.
+% ============================================================================
+\documentclass[10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[paperwidth=965.2mm,paperheight=660.4mm,margin=0mm]{geometry}
+\usepackage{mathptmx}
+\usepackage[scaled=.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{textcomp}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+\usepackage{tikz}
+\usetikzlibrary{calc,arrows.meta}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+% ----------------------------- colours --------------------------------------
+\definecolor{navy}{HTML}{0B3C8C}
+\definecolor{blue2}{HTML}{1565C0}
+\definecolor{sky}{HTML}{DCEBFA}
+\definecolor{pale}{HTML}{F4F9FE}
+\definecolor{okgreen}{HTML}{2E9E5B}
+\definecolor{amber}{HTML}{F2B01E}
+
+% ----------------------------- helpers --------------------------------------
+\newcommand{\fsz}[2]{\fontsize{#1}{#2}\selectfont}
+
+% \slot{x}{y}{w}{h}{file}{description}: image fitted into a box, or a dashed placeholder
+\newcommand{\slot}[6]{%
+  \IfFileExists{figures/#5}{%
+    \node[inner sep=0] at (#1+#3/2,#2+#4/2) {\adjustbox{max size={#3mm}{#4mm}}{\includegraphics{figures/#5}}};%
+  }{%
+    \draw[dashed,line width=0.7mm,navy!55,fill=white,rounded corners=2mm] (#1,#2) rectangle (#1+#3,#2+#4);%
+    \node[align=center,text width={#3mm-6mm},font=\fsz{19}{22},text=navy!70] at (#1+#3/2,#2+#4/2) {Insert image\\[1mm]\textit{#6}};%
+  }%
+}
+
+% \panel{x}{y}{w}{h}{title}{content width}{content height}{content}
+\newcommand{\panel}[8]{%
+  \fill[black,opacity=0.12,rounded corners=5mm] (#1+2.5,#2-2.5) rectangle (#1+#3+2.5,#2+#4-2.5);%
+  \draw[navy,line width=1.2mm,fill=pale,rounded corners=5mm] (#1,#2) rectangle (#1+#3,#2+#4);%
+  \fill[navy,rounded corners=5mm] (#1,#2+#4-24) rectangle (#1+#3,#2+#4);%
+  \fill[navy] (#1,#2+#4-24) rectangle (#1+#3,#2+#4-12);%
+  \node[anchor=west,text=white,font=\fsz{44}{48}\bfseries] at (#1+9,#2+#4-12) {#5};%
+  \node[anchor=north west,inner sep=0] at (#1+9,#2+#4-30) {\adjustbox{max size={#6mm}{#7mm}}{\parbox{#6mm}{\fsz{27}{33}\selectfont #8}}};%
+}
+
+\begin{document}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay,x=1mm,y=1mm,shift={(current page.south west)}]
+
+% ------------------------------ background ----------------------------------
+\fill[sky!40] (0,0) rectangle (965.2,660.4);
+
+% -------------------------------- header ------------------------------------
+\shade[left color=navy!90!black,right color=blue2] (0,520) rectangle (965.2,660.4);
+\fill[white] (0,520) rectangle (190,660.4);
+\fill[white] (190,520) -- (190,660.4) -- (222,660.4) .. controls (205,600) and (205,560) .. (222,520) -- cycle;
+\IfFileExists{figures/pccoe_logo.png}{%
+  \node[inner sep=0] at (100,590) {\includegraphics[height=118mm]{figures/pccoe_logo.png}};%
+}{%
+  \node[font=\fsz{40}{44}\bfseries,text=navy] at (100,590) {PCCOE};%
+}
+
+\node[inner sep=0,text=white] at (535,590) {%
+  \adjustbox{max size={560mm}{128mm}}{%
+    \parbox{560mm}{\centering
+      {\fsz{50}{56}\bfseries PIMPRI CHINCHWAD COLLEGE OF ENGINEERING, PUNE}\\[3mm]
+      {\fsz{52}{58}\bfseries GAIA: An End-to-End Agentic AI Application for Assisting Farmers to Intelligently Manage Their Farming Work}\\[4mm]
+      {\fsz{31}{36}\selectfont Atharv Harianand Rao \quad|\quad Prathamesh Vikas Jadhav \quad|\quad Kareena Jahangirdar \quad|\quad Harshal Narendra Patil}\\[1.5mm]
+      {\fsz{29}{34}\selectfont PRN No.: 123B1B024 \,|\, 123B1B045 \,|\, 123B1B048 \,|\, 123B1B055}\\[1.5mm]
+      {\fsz{29}{34}\selectfont Group No.: Grp\_Cap\_20 \quad|\quad Project Guide: Dr.\ Sonal Gore}\\[1.5mm]
+      {\fsz{29}{34}\selectfont Department of Computer Science and Engineering (AI \& ML) \quad|\quad Academic Year 2026-27 Sem I}}}};
+
+\fill[white,rounded corners=3mm] (838,540) rectangle (948,650);
+\slot{841}{543}{104}{104}{qr_demo.png}{QR code to the project demo}
+\node[text=white,font=\fsz{22}{26}\bfseries,align=center] at (893,530) {Scan for Project Demo};
+
+% -------------------------------- banner ------------------------------------
+\draw[navy,line width=1mm,fill=sky,rounded corners=6mm] (12,470) rectangle (953.2,508);
+\node[font=\fsz{50}{54}\bfseries,text=navy!90!black] at (482.6,489) {Multidisciplinary Minor (Generative AI) Capstone Project};
+
+% ----------------------------- problem statement ----------------------------
+\panel{12}{352}{380}{108}{Problem Statement}{362}{70}{%
+  Crop-health problems are noticed too late, and today's apps are reactive: the farmer must spot a problem first.
+  They ignore the farm's own sensor data, AI numbers can be wrong, and advice is rarely in the farmer's language.}
+
+% ------------------------ architecture and methodology ----------------------
+\panel{12}{82}{380}{262}{Architecture and Methodology}{362}{1}{}
+\begin{scope}[shift={(12,82)}]
+  \node[font=\fsz{26}{30}\bfseries,text=navy,anchor=west] at (9,226) {System architecture};
+  \foreach \bx/\bt/\bla/\blb in {9/Rover/{ESP32-CAM + Nano}/{5 sensors, motors}, 105/Backend/{FastAPI + PostgreSQL}/{pgvector, embeddings}, 201/Agents/{LangGraph, 12 tools}/{Qwen3-VL (llama.cpp)}, 297/{Android app}/{5 languages}/{charts + Details}} {
+    \draw[navy,line width=0.8mm,fill=white,rounded corners=3mm] (\bx,150) rectangle (\bx+74,216);
+    \node[align=center,text width=70mm,font=\fsz{22}{25}] at (\bx+37,183) {{\fsz{25}{28}\bfseries\textcolor{navy}{\bt}}\\\bla\\\blb};
+  }
+  \foreach \ax in {83,179,275} {
+    \draw[-{Stealth[length=5mm]},line width=1.2mm,navy] (\ax,183) -- (\ax+20,183);
+  }
+  \node[font=\fsz{26}{30}\bfseries,text=navy,anchor=west] at (9,140) {Workflow};
+  \foreach \ci/\ct in {0/Sense,1/Ingest,2/Retrieve,3/Reason,4/Present} {
+    \fill[navy,rounded corners=5mm] (9+\ci*75,102) rectangle (71+\ci*75,128);
+    \node[text=white,font=\fsz{23}{26}\bfseries] at (40+\ci*75,115) {\ct};
+  }
+  \node[font=\fsz{26}{30}\bfseries,text=navy,anchor=west] at (9,92) {Approach};
+  \node[anchor=north west,inner sep=0] at (9,86) {\adjustbox{max size={362mm}{76mm}}{\parbox{362mm}{\fsz{24}{29}\selectfont
+    \textbullet\ Numbers from code: exact SQL windows and templates\\
+    \textbullet\ Agents plan, then call 12 typed tools\\
+    \textbullet\ Local Qwen3-VL first; cloud never sees farm data\\
+    \textbullet\ Admin-approved OTP; joystick with on-board obstacle stop\\
+    \textbullet\ Minimal UI: short notes and charts, detail behind a button}}};
+\end{scope}
+
+% ---------------------------- results and discussion ------------------------
+\panel{404}{228}{549}{232}{Results and Discussion}{531}{1}{}
+\node[font=\fsz{27}{31}\bfseries,text=navy,anchor=west] at (413,423) {Project Outputs};
+% rover photographs (landscape) and application screens (portrait)
+\slot{413}{329}{100}{87}{poster_rover_1.jpg}{Rover photograph}
+\slot{413}{236}{100}{87}{poster_rover_2.jpg}{Rover in the field}
+\foreach \gc/\gf/\gd in {0/poster_app_1.png/{Home tab}, 1/poster_app_2.png/{Ask tab}, 2/poster_app_3.png/{Diagnose tab}} {
+  \pgfmathsetmacro{\sx}{519+\gc*45.5}
+  \slot{\sx}{329}{40}{87}{\gf}{\gd}
+}
+\foreach \gc/\gf/\gd in {0/poster_app_4.png/{Rover tab}, 1/poster_app_5.png/{Admin panel}, 2/poster_app_6.png/{Hindi screen}} {
+  \pgfmathsetmacro{\sx}{519+\gc*45.5}
+  \slot{\sx}{236}{40}{87}{\gf}{\gd}
+}
+% graph: automated tests passed (measured)
+\node[font=\fsz{27}{31}\bfseries,text=navy,anchor=west] at (660,423) {Graphs};
+\node[font=\fsz{20}{23},text=navy!80,anchor=west] at (660,408) {Automated tests passed};
+\draw[navy!60,line width=0.5mm] (664,262) -- (788,262);
+\foreach \bi/\bv/\bn in {0/125/Backend, 1/255/Agents, 2/137/App} {
+  \pgfmathsetmacro{\bhgt}{\bv/255*118}
+  \fill[blue2!85,rounded corners=1.5mm] (670+\bi*38,262) rectangle (698+\bi*38,262+\bhgt);
+  \node[font=\fsz{22}{25}\bfseries,text=navy] at (684+\bi*38,262+\bhgt+8) {\bv};
+  \node[font=\fsz{18}{21},text=navy] at (684+\bi*38,252) {\bn};
+}
+\node[font=\fsz{17}{20}\itshape,text=navy!70,align=center,text width=125mm] at (726,241) {Backend 125, agents 255, app 137};
+% performance metrics (measured on the development machine)
+\node[font=\fsz{27}{31}\bfseries,text=navy,anchor=west] at (800,423) {Performance Metrics};
+\node[anchor=north west,inner sep=0] at (800,412) {\adjustbox{max size={146mm}{170mm}}{%
+  \renewcommand{\arraystretch}{1.35}\fsz{22}{26}%
+  \begin{tabular}{@{}p{92mm}r@{}}
+    Automated tests passed & \textbf{517}\\\hline
+    Integration checks & \textbf{46 / 46}\\\hline
+    Typed agent tools & \textbf{12}\\\hline
+    Languages & \textbf{5}\\\hline
+    Backend endpoints & \textbf{46}\\\hline
+    Live-model latency & \textit{to measure}
+  \end{tabular}}};
+
+% -------------------------------- conclusion --------------------------------
+\panel{404}{82}{270}{138}{Conclusion}{252}{100}{%
+  \textbullet\ Rover, backend, agents and app built and tested end to end\\
+  \textbullet\ Exact, auditable numbers; gaps explained; farm data stays local\\
+  \textbullet\ Limits: no field trial yet; live model and on-rover tests pending}
+
+% ------------------------- key outcome / impact -----------------------------
+\panel{683}{82}{270}{138}{Key Outcome / Impact}{252}{100}{%
+  \textit{A farmer can check the field, ask questions and diagnose a leaf in their own language, with exact numbers, short notes and charts, and see why data is missing.}}
+
+% ------------------------------- references ---------------------------------
+\panel{12}{12}{941}{62}{References}{923}{30}{%
+  \fsz{17}{20}\selectfont
+  \begin{minipage}[t]{455mm}
+  [1] P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' NeurIPS, vol. 33, pp. 9459--9474, 2020.\\
+  [2] S. Yao et al., ``ReAct: Synergizing reasoning and acting in language models,'' ICLR, 2023.\\
+  [3] G. V. Cormack, C. L. A. Clarke and S. Buettcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' SIGIR, pp. 758--759, 2009.
+  \end{minipage}\hfill
+  \begin{minipage}[t]{455mm}
+  [4] S. P. Mohanty, D. P. Hughes and M. Salath\'e, ``Using deep learning for image-based plant disease detection,'' Front. Plant Sci., vol. 7, p. 1419, 2016.\\
+  [5] E. Ranario and M. J. Earles, ``Are vision-language models ready to zero-shot replace supervised classification models in agriculture?'' arXiv:2512.15977, 2025.
+  \end{minipage}}
+
+\end{tikzpicture}
+\end{document}

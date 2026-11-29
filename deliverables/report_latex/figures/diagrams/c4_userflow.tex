@@ -1,0 +1,28 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{fl/.style={box,text width=24mm,minimum height=9mm}}
+\node[fl,gbox] (sp) at (0,0) {Splash\\token check};
+\node[fl] (si) at (4.4,2.0) {Sign in\\username or phone};
+\node[fl] (su) at (4.4,-2.0) {Sign up\\name, phone, language};
+\node[fl] (wa) at (9.0,-2.0) {Waiting for\\admin approval};
+\node[fl] (ot) at (13.6,-2.0) {Enter OTP\\(from SMS)};
+\node[fl] (cr) at (18.2,-2.0) {Choose username\\and password};
+\node[fl,gbox] (ho) at (18.2,2.0) {Main shell\\4 tabs};
+\node[fl] (t1) at (23.0,4.4) {Home};
+\node[fl] (t2) at (23.0,2.8) {Ask};
+\node[fl] (t3) at (23.0,1.2) {Diagnose};
+\node[fl] (t4) at (23.0,-0.4) {Rover};
+\node[fl,dashed] (pr) at (23.0,-2.0) {Profile};
+\node[fl,dashed] (ad) at (23.0,-3.6) {Admin};
+\draw[arr] (sp) -- node[lbl,above,sloped]{no token} (si);
+\draw[arr] (sp) -- node[lbl,below,sloped]{new farmer} (su);
+\draw[arr] (sp.north) -- ++(0,3.2) -| node[lbl,pos=0.25,above]{valid token} (ho.north);
+\draw[arr] (si) -- node[lbl,above]{login} (ho.west);
+\draw[arr] (su) -- (wa); \draw[arr] (wa) -- node[lbl,above]{sent} (ot); \draw[arr] (ot) -- (cr);
+\draw[arr] (cr) -- (ho);
+\draw[arr] (ho.east) -- ++(1.2,0) |- (t1.west);
+\draw[arr] (ho.east) -- ++(1.2,0) |- (t2.west);
+\draw[arr] (ho.east) -- ++(1.2,0) |- (t3.west);
+\draw[arr] (ho.east) -- ++(1.2,0) |- (t4.west);
+\draw[darr] (ho.east) -- ++(1.2,0) |- (pr.west);
+\draw[darr] (ho.east) -- ++(1.2,0) |- (ad.west);
+\end{tikzpicture}}

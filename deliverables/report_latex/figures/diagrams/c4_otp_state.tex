@@ -1,0 +1,20 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{st/.style={nohyph,draw,rounded corners=6pt,minimum height=10mm,align=center,font=\dgfont,fill=white,text width=28mm}}
+\node[circle,fill=black,minimum size=3mm,inner sep=0] (init) at (0,0) {};
+\node[st] (pe) at (3.0,0) {\textbf{pending}\\request stored};
+\node[st] (se) at (8.6,0) {\textbf{sent}\\OTP generated,\\SMS opened};
+\node[st] (ve) at (14.2,0) {\textbf{verified}\\setup token\\issued};
+\node[st,fill=black!10] (ac) at (19.8,0) {\textbf{account active}\\username and\\password set};
+\node[st,dashed] (rj) at (3.0,-3.4) {\textbf{rejected}\\by admin};
+\node[st,dashed] (ex) at (8.6,-3.4) {\textbf{expired}\\10 minutes};
+\node[st,dashed] (lk) at (14.2,-3.4) {\textbf{locked}\\5 wrong attempts};
+\draw[arr] (init) -- (pe);
+\draw[arr] (pe) -- node[lbl,above]{admin: Send OTP} (se);
+\draw[arr] (se) -- node[lbl,above]{correct OTP} (ve);
+\draw[arr] (ve) -- node[lbl,above]{complete} (ac);
+\draw[darr] (pe) -- node[lbl,right]{reject} (rj);
+\draw[darr] (se) -- node[lbl,right]{time out} (ex);
+\draw[darr] (se.south east) -- node[lbl,pos=0.5,right]{wrong OTP} (lk.north west);
+\path (se) edge[arr,loop above] node[lbl,above] {resend: new OTP} (se);
+\node[font=\fontsize{8}{9.5}\selectfont,text width=60mm,anchor=west] at (16.2,-3.4) {The same states serve password reset for an existing farmer.};
+\end{tikzpicture}}

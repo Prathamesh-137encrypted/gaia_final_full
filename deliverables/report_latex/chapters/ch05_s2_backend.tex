@@ -1,0 +1,105 @@
+\section{Backend Implementation}\label{sec:c5-backend}
+
+The backend is a FastAPI application written in Python (about 3,800 lines in the application package and 375 lines of scripts, with about 2,200 lines of tests). It uses SQLAlchemy 2 with the psycopg 3 driver and the pgvector adapter, Pydantic for validation, PyJWT for tokens
+and argon2-cffi for password hashing. It owns the database and is the only part that writes to it.
+
+\subsection{Project Structure}
+
+\begin{table}[H]
+\centering
+\caption{Modules of the backend.}
+\label{tab:c5-backend-modules}
+\small
+\begin{tabular}{|P{3.6cm}|P{9.0cm}|}
+\hline
+\textbf{Module} & \textbf{Responsibility}\\\hline
+\texttt{app/main.py} & application factory, startup tasks, background loop\\\hline
+\texttt{app/config.py} & typed settings read from environment variables\\\hline
+\texttt{app/db/} & ORM models, session handling, idempotent initialisation, SQL of the five views\\\hline
+\texttt{app/api/auth.py}, \texttt{me.py}, \texttt{admin.py} & sign-up, OTP, login, refresh, reset; profile; admin panel API\\\hline
+\texttt{app/api/device.py} & rover endpoints: telemetry, camera low, command, high\\\hline
+\texttt{app/api/home.py}, \texttt{rover.py} & home tiles and sensor series; rover status, switches, preview, capture\\\hline
+\texttt{app/api/chat.py}, \texttt{diagnoses.py}, \texttt{notes.py} & chat with streaming; diagnosis jobs; farm notes\\\hline
+\texttt{app/api/system.py} & health, merged capabilities, embedding endpoints\\\hline
+\texttt{app/ingestion/} & frame processing, window aggregation, coverage, queries\\\hline
+\texttt{app/knowledge/} & chunk builders, embedding client, chunk store\\\hline
+\texttt{app/gateway/agents.py} & client to the agent service, response validation, SSE relay\\\hline
+\texttt{app/scheduler.py} & the periodic maintenance loop\\\hline
+\texttt{app/core/} & security helpers, rate limiter, sensor registry, time utilities\\\hline
+\texttt{scripts/} & database initialisation, development seeding, rover simulator, helper scripts\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Configuration}
+
+All configuration is read from environment variables (Appendix~E lists them). The most important are the database URL, the JWT secret, the administrator credentials, the address and key of the agent service, the embedding model address and prefixes, the warm-up time (120\,s), the session gap (10 minutes),
+the window size (5 minutes) and grace (90\,s), and the raw retention (30 days). A flag selects the \texttt{fake} embedder, which exists only for tests and development seeding and refuses to run in production.
+
+\subsection{Database Initialisation}
+
+The script \texttt{init\_db} is idempotent. It creates the extensions (\texttt{vector}, \texttt{pg\_trgm}), the tables and indexes (including the HNSW index on the embedding and the GIN index on the text-search column), applies a list of small upgrades, creates the five \texttt{agent\_*} views and provisions the read-only role from a SQL script,
+with the password taken from the environment. No migration framework is used. In a non-production environment the application also creates the schema at start-up.
+
+\subsection{Frame Processing}
+
+The function \texttt{process\_frame} implements the hot path. The central part of it is the filter, shown here in abridged form:
+
+\begin{lstlisting}
+add("temperature", _num(body.get("temp_c")))
+add("humidity", _num(body.get("humidity_pct")))
+warm = timedelta(seconds=s.mq_warmup_seconds)
+for toggle in ("mq5", "mq6"):
+    sw = switches[toggle]
+    if sw.reported is True and sw.enabled_since is not None \
+            and now >= sw.enabled_since + warm:
+        add(toggle, _num(body.get(f"{toggle}_raw")))
+if switches["soil_moisture"].desired:
+    raw = _num(body.get("soil_raw"))
+    if raw is not None and 0 <= raw <= 1023:
+        rows.append(... "soil_moisture_adc" ... raw)
+        rows.append(... "soil_moisture" ... soil_percent(raw, dry, wet))
+\end{lstlisting}
+
+\noindent The rows are inserted in one statement with \texttt{ON CONFLICT DO NOTHING}, so repeating a frame cannot create duplicates. If anything was stored, the five-minute window is marked dirty. The heartbeat for the five-minute bucket and the rover session are updated for \emph{every} accepted frame, even one that stored nothing. The distance, obstacle flag and drive speeds are kept only in a
+JSON column of the device row, so they survive a restart but never enter the readings table. A repeated sequence number returns immediately with a duplicate flag. The response is the flat object with the desired switches that the ESP32 expects.
+
+\subsection{Windows and Coverage}
+
+\texttt{aggregate\_bucket} computes, with a single grouped query over the raw readings, the count, sum, sum of squares, minimum, maximum, first and last values with their timestamps for each sensor, and upserts the window row; a window is aggregated again whenever late readings re-mark it. Coverage is computed for every five-minute bucket that lies inside a rover session
+(from the first to the last frame plus one second). For each sensor the code intersects the bucket with the intervals during which the toggle was on, removes the warm-up part, sums the eligible seconds as \texttt{expected} and compares them with the stored count to choose the status (Section~\ref{sec:c4-data}).
+
+\subsection{Scheduler}
+
+The scheduler is an asyncio task that calls \texttt{run\_once} every sixty seconds; the same function can be called synchronously, which the tests and the seeding script do. A run performs these steps in order: close due windows and refresh their coverage; detect anomalies and write event chunks; close sessions idle for ten minutes and write their chunks; write the daily chunk for the previous local day
+(from 00:05, and rebuilt until 02:00 so that late data is included); prune raw readings older than the retention period; and embed pending chunks. The default of the flag that enables the loop is \emph{on}; an integration check found that an earlier default of \emph{off} meant the loop never ran unless a configuration file was present, and the default was corrected.
+
+\subsection{Knowledge Chunks and Embeddings}
+
+The chunk builders (Section~\ref{sec:c4-data}) produce deterministic English text. \texttt{upsert\_chunk} stores a chunk under a deterministic source identifier, computes the content hash, and resets the embedding to pending only when the hash changed. The embed worker takes pending chunks, calls the provider with the document prefix, normalises the vectors and stores them with the model name;
+failures are retried with back-off. The \texttt{llamacpp} provider calls an OpenAI-compatible \texttt{/v1/embeddings} endpoint, applies the configured prefixes, L2-normalises the result and insists on 768 dimensions. The endpoints \texttt{/internal/v1/embed} and \texttt{/internal/v1/embed/health}, protected by the service key, let the agents embed a query with the same model.
+
+\subsection{Accounts, Admin and Security Code}
+
+Passwords use argon2. The one-time password is generated randomly, hashed with an HMAC keyed by a server secret and the request identifier, and compared in constant time; the request records the attempts and the expiry, and a successful verification issues a single-use setup token (the request is marked consumed when the account is completed). Phone numbers are normalised to the international format, with a bare ten-digit number taken as an Indian number.
+The login endpoint decides between username and phone by shape, applies a rate limit per address and per identifier and returns one generic error. The admin login compares the configured credentials in constant time, issues a short-lived admin token and locks after five failures in fifteen minutes. The device key is generated randomly and stored as a hash; the control key is derived by an HMAC of the device identifier and is returned only to the farm's owner.
+
+\subsection{Agents Gateway}
+
+The gateway client sends requests with the service key and a timeout of up to 240 seconds. For chat it builds the trusted context (farm identifier, language and farm profile) and the history, which consists of the last twelve messages (six turns) using the English texts where they exist. Responses from the agents are validated against the expected structure before use. The streaming endpoint relays the stage events to the phone, waits for the final event,
+stores the conversation in its own database session (so that the stream does not depend on the request's session) and then sends the final event with the stored identifiers. Only answers with status \texttt{ok} or \texttt{partial} are stored as assistant messages; \texttt{unavailable} and \texttt{error} responses are returned (with HTTP 200) but are not persisted, while the farmer's own message always is.
+If the agents cannot be reached, the gateway returns an \texttt{unavailable} response with a reason; it never invents an answer.
+
+\subsection{Diagnoses and Notes}
+
+A diagnosis request stores the image and a record in state \texttt{processing}, returns \texttt{202} with the identifier and runs the call to Agent B as a background task. When the result arrives, it is stored with the diagnosis, a diagnosis chunk is written and the status becomes \texttt{completed} or \texttt{failed}. Jobs left in \texttt{processing} by a restart are marked failed and never resubmitted,
+so a restart cannot start a duplicate, expensive image analysis. A note is translated to English through the agents' translation endpoint when the farmer's language is not English; if translation is unavailable the original is stored and used.
+
+\subsection{Seeding and the Rover Simulator}
+
+Two scripts make the system demonstrable without the rover. \texttt{seed\_dev} creates a demonstration farmer (username \texttt{demo}), a farm, a registered rover and three days of \emph{clearly synthetic} sensor data (sampled every 10 seconds) that include a gas spike and a Wi-Fi gap, then runs the scheduler synchronously with the fake embedder so that windows, coverage, sessions and chunks exist.
+\texttt{rover\_simulator} behaves like the firmware: it posts telemetry frames to the backend at a configurable speed, honours the desired switch state returned in the response (including the warm-up), polls for capture commands and uploads sample JPEGs for the preview and the high-quality capture. Neither script replaces testing on the real rover.
+
+\subsection{Deviations from the Contract}
+
+The backend follows the shared contract with a few additions: extra device columns (last sequence number, live status, last address and its time), a nullable user identifier and a consumed flag on OTP requests, a stored request payload on diagnoses, and a nullable username until sign-up is completed. Coverage is computed only inside rover sessions, a single rover per farm is assumed by the application endpoints,
+and the population standard deviation is used in the windows view. The full list is in the backend's deviations file.

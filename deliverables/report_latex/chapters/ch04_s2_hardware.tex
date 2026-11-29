@@ -1,0 +1,184 @@
+\section{Hardware Design}\label{sec:c4-hardware}
+
+The rover is deliberately a thin data-acquisition and actuation layer. Two microcontrollers share the work: an Arduino Nano owns the sensors, the gas-sensor power switches
+and the motor driver, and an ESP32-CAM owns the camera, Wi-Fi and the web servers. They talk over a serial link. This split keeps time-critical work
+(motor failsafes, obstacle stop, sensor timing) on the Nano, independent of Wi-Fi, and keeps network and image work on the ESP32.
+
+\subsection{Hardware Architecture}
+
+Figure~\ref{fig:c4-hardware-block} is the block diagram. A logic battery feeds a 5\,V regulator that powers both boards; a separate motor battery feeds
+the L298N driver so that motor current spikes cannot reset the controllers. All grounds are joined.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_hwblock}
+\caption{Hardware block diagram of the rover.}
+\label{fig:c4-hardware-block}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\imgslot[60mm]{rover_front.jpg}{0.45}{Front view of the assembled rover}\hspace{4mm}\imgslot[60mm]{rover_top.jpg}{0.45}{Top view showing the electronics}
+\caption{The assembled rover (photographs to be added).}
+\label{fig:c4-rover-photos}
+\end{figure}
+
+\subsection{Components Used}
+
+Table~\ref{tab:c4-components} summarises each component. The following subsections describe them one by one.
+
+\begin{table}[H]
+\centering
+\caption{Components of the rover.}
+\label{tab:c4-components}
+\small
+\begin{tabular}{|P{2.9cm}|P{3.6cm}|P{2.7cm}|P{3.3cm}|}
+\hline
+\textbf{Component} & \textbf{Role in GAIA} & \textbf{Interface} & \textbf{Notes}\\\hline
+ESP32-CAM (AI-Thinker) & Camera, Wi-Fi, HTTP servers, forwards telemetry & UART to Nano, Wi-Fi & PSRAM required; GPIO13/14 overlap the microSD slot\\\hline
+Arduino Nano & Reads sensors, switches gas sensors, drives motors, stops on obstacles & UART, GPIO, ADC, PWM & ATmega328P, 5\,V logic\\\hline
+DHT11 & Air temperature and humidity (always on) & one digital pin & slow, low accuracy\\\hline
+MQ-5 & Natural gas, LPG, methane index & analog pin, powered via MOSFET & needs warm-up; relative index\\\hline
+MQ-6 & LPG, butane, propane index & analog pin, powered via MOSFET & needs warm-up; relative index\\\hline
+Soil-moisture probe & Soil moisture & analog pin & needs dry/wet calibration\\\hline
+HC-SR04 & Obstacle distance & trigger and echo pins & 2--400\,cm typical\\\hline
+L298N & Dual H-bridge motor driver & 6 control pins, 2 motor outputs & jumpers removed for PWM\\\hline
+2 BO motors & Left and right drive & motor outputs & geared DC motors\\\hline
+P-channel MOSFET stages (2) & Switch the supply of MQ-5 and MQ-6 & gate from Nano & LOW = on; default off at boot\\\hline
+1k / 2k divider & Level matching of the Nano TX line to the ESP32 & resistors & 5\,V to about 3.3\,V\\\hline
+Batteries, regulator & Logic and motor power & -- & \placeholder{types, capacities}\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{ESP32-CAM}
+
+The AI-Thinker ESP32-CAM combines an ESP32 microcontroller with Wi-Fi, a camera connector, PSRAM and a flash LED. In GAIA it runs three web
+servers and the upload client: a small diagnostic server on port 80 (page, \texttt{/data}, \texttt{/capture}), an MJPEG stream server on port 81, and a drive control server on port 82 that
+runs in its own FreeRTOS task. It also uploads telemetry and camera frames to the backend. The ESP32 reads the camera through a parallel interface whose pins are fixed by the board
+(XCLK on GPIO0, PCLK 22, VSYNC 25, HREF 23, SCCB data/clock on 26/27, power-down on 32, data lines Y2--Y9 on 5, 18, 19, 21, 36, 39, 34 and 35). The serial link to the Nano uses
+GPIO13 (receive) and GPIO14 (transmit); these pins overlap the microSD slot, so an SD card cannot be used.
+
+\subsubsection{Camera configuration and a real debugging lesson}
+The camera module used reported that hardware JPEG output was not available, so the firmware captures \textbf{RGB565} frames and converts them to JPEG in software. An early version
+initialised the camera at QQVGA (160$\times$120) and later switched the sensor to VGA for a high-quality photo. This produced corrupted, striped images and a repeating driver message
+(\texttt{cam\_hal: FB-SIZE: 38400 != 153600}). The two numbers are exactly the RGB565 buffer sizes of 160$\times$120$\times$2 and 320$\times$240$\times$2 bytes: the driver allocates its
+frame buffers at initialisation, so changing the frame size afterwards leaves a buffer of the wrong size. The fix, tested on the hardware, was to initialise the camera \emph{once} at QVGA
+(320$\times$240), never change the frame size afterwards, use a single frame buffer (as recommended for non-JPEG formats), grab frames only when the buffer is empty, down-sample
+every second pixel and row in software to obtain a 160$\times$120 preview, and use a high software-JPEG quality (88) for captures and a low one (28) for previews.
+The preview is uploaded about every 1.2 seconds, so the live view is a sequence of still images and not smooth video.
+
+\subsection{Arduino Nano}
+
+The Nano is based on the ATmega328P with 5\,V logic, eight analog inputs, PWM on pins 3, 5, 6, 9, 10 and 11 and a single hardware UART that is left free for debugging. GAIA uses a software serial port
+on pins D10 (receive) and D11 (transmit) to talk to the ESP32. The Nano reads the DHT11 every two seconds, measures the distance, reads the analog sensors once per second and prints one JSON line per second
+to both the ESP32 and the USB serial port. It also owns the MOSFET gates, the motor driver pins and the safety logic described in Section~\ref{sec:c5-firmware}.
+
+\subsection{DHT11 Temperature and Humidity Sensor}
+
+\textbf{Purpose.} Air temperature and relative humidity around the rover; always on. \textbf{Principle.} A capacitive polymer humidity element and a thermistor are read by an
+on-chip controller that returns a digital value over a single wire. \textbf{Typical specification.} Temperature 0--50\,\textdegree C with about $\pm$2\,\textdegree C accuracy; relative
+humidity 20--80\,\% with about $\pm$5\,\% accuracy; at most one reading per second (GAIA reads every 2\,s). \textbf{Caveat.} The sensor is slow and coarse, so GAIA reports ranges and
+means and never treats a single reading as precise. A failed read returns not-a-number, which the firmware sends as JSON \texttt{null} and the backend discards.
+
+\subsection{MQ-5 and MQ-6 Gas Sensors}
+
+\textbf{Purpose.} Detect the presence of combustible gases around the rover: MQ-5 responds to LPG, natural gas and methane (for example from manure or biogas); MQ-6 responds to LPG, butane and propane
+(for example from a leaking cylinder). \textbf{Principle.} A tin-dioxide sensing layer is heated by an internal element; its electrical resistance falls in the presence of reducing gases and the
+module converts this to an analog voltage read by the 10-bit ADC (0--1023). \textbf{Caveats.} The heater draws considerable current, so the sensors are \emph{switched} (below); after power-on the element needs a
+warm-up period before readings mean anything (the backend uses 120\,s); the sensors are cross-sensitive and uncalibrated, so values are a \emph{relative index} and are never shown as ppm.
+
+\subsubsection{Power switching with MOSFETs}
+The supply of each gas sensor passes through a P-channel MOSFET stage driven from a Nano pin (D6 for MQ-5, D7 for MQ-6). A P-channel MOSFET conducts when its gate is pulled \emph{low}, so
+\texttt{LOW} powers the sensor and \texttt{HIGH} switches it off. At boot the firmware writes \texttt{HIGH} to the pin latch \emph{before} switching the pin to output, so the sensors start off. This
+logical switch is controlled from the application and saves battery. DHT11 is always on; the soil probe is gated in software (below).
+
+\subsection{Soil-Moisture Probe}
+
+\textbf{Purpose.} Estimate soil moisture. \textbf{Principle.} The probe's output voltage changes with the moisture of the soil around it; the Nano reads it as a raw 10-bit value. In this
+type of probe a higher raw value means drier soil. \textbf{Calibration.} The backend converts the raw value to a percentage with a per-device calibration:
+$\theta=\mathrm{clamp}\big((r_{dry}-r)/(r_{dry}-r_{wet})\cdot100,\,0,\,100\big)$ with $r_{dry}=620$ and $r_{wet}=280$ by default (for example, a raw value of 450 gives 50\,\%). Both the raw value and
+the percentage are stored. \textbf{Logic of ``on''.} A reading is meaningful only when the probe is in the soil. In this version the farmer switches the soil sensor \emph{on} in the application when
+the probe is down in the soil; the backend then stores soil readings, and discards them otherwise. A servo arm that lowers the probe automatically is planned for a later iteration. \placeholder{state the probe model and type}
+
+\subsection{HC-SR04 Ultrasonic Distance Sensor}
+
+\textbf{Purpose.} Obstacle detection in front of the rover. \textbf{Principle.} A 10\,\textmu s pulse on the trigger pin makes the module emit an ultrasonic burst; the echo pin stays high for the time
+$t$ the sound takes to travel to the obstacle and back, so the distance is $d=t\,v/2$ with $v\approx343$\,m/s, which the firmware computes as $d=t\cdot0.0343/2$ centimetres for $t$ in microseconds.
+\textbf{Typical specification.} 2--400\,cm range with a wide beam. The firmware waits at most 25\,ms for the echo, which corresponds to about 4.3\,m; a timeout is reported as \texttt{null} and treated as
+``clear'' (nothing within range, or a sensor fault). While the rover is moving the Nano measures every 100\,ms; while idle once per second. The distance is used for the obstacle stop and the
+alert only, and is not stored in the database.
+
+\subsection{L298N Motor Driver and BO Motors}
+
+\textbf{Purpose.} Drive the left and right wheels. \textbf{Principle.} The L298N contains two H-bridges; two direction inputs per channel select forward, reverse or stop, and a PWM signal on the enable input
+sets the speed. Typical modules accept a motor supply of roughly 5--35\,V and about 2\,A per channel, and drop about 2\,V across the bridge. The jumpers on the enable pins must be removed so that PWM controls the speed.
+\textbf{Connections.} Left motor on OUT1/OUT2 controlled by ENA (D5, PWM), IN1 (D4), IN2 (D8); right motor on OUT3/OUT4 controlled by ENB (D9, PWM), IN3 (D12), IN4 (A5 used as a digital output).
+The motors are two battery-operated (BO) geared DC motors, one per side; steering is by differential speed. The motor battery is separate from the logic supply and all grounds are common.
+
+\subsection{Pin Mapping}
+
+\begin{table}[H]
+\centering
+\caption{Pin mapping of the Arduino Nano and the ESP32-CAM. Motor-driver pins are assumed from the firmware and must be confirmed against the actual wiring.}
+\label{tab:c4-pinmap}
+\small
+\begin{tabular}{|P{1.8cm}|P{3.2cm}|P{1.8cm}|P{5.2cm}|}
+\hline
+\textbf{Board pin} & \textbf{Connected to} & \textbf{Direction} & \textbf{Notes}\\\hline
+Nano D2 & DHT11 data & in/out & read every 2\,s\\\hline
+Nano A0 & MQ-5 analog out & in & only read when powered\\\hline
+Nano A1 & MQ-6 analog out & in & only read when powered\\\hline
+Nano A2 & soil probe analog out & in & raw 0--1023\\\hline
+Nano A3 & HC-SR04 TRIG & out & 10\,\textmu s pulse\\\hline
+Nano A4 & HC-SR04 ECHO & in & 25\,ms timeout\\\hline
+Nano D6 & MQ-5 MOSFET gate & out & LOW = on\\\hline
+Nano D7 & MQ-6 MOSFET gate & out & LOW = on\\\hline
+Nano D10 & ESP32 GPIO14 (TX) & in & software serial RX, 9600 baud\\\hline
+Nano D11 & ESP32 GPIO13 (RX) via divider & out & software serial TX\\\hline
+Nano D5 & L298N ENA & out (PWM) & left speed \placeholder{confirm}\\\hline
+Nano D4, D8 & L298N IN1, IN2 & out & left direction \placeholder{confirm}\\\hline
+Nano D9 & L298N ENB & out (PWM) & right speed \placeholder{confirm}\\\hline
+Nano D12, A5 & L298N IN3, IN4 & out & right direction \placeholder{confirm}\\\hline
+ESP32 GPIO13 & Nano D11 via 1k/2k divider & in & UART1 RX\\\hline
+ESP32 GPIO14 & Nano D10 & out & UART1 TX (3.3\,V is read as high by the ATmega328P)\\\hline
+ESP32 camera pins & OV-type camera & -- & fixed by the AI-Thinker board\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Circuit Diagram}
+
+Figure~\ref{fig:c4-circuit} is the wiring diagram. Power, signal, UART and PWM connections use different line styles because the report is printed in black and white.
+Two points deserve attention. First, the Nano's transmit line (5\,V) is divided down by a 1\,k$\Omega$/2\,k$\Omega$ pair before it reaches the ESP32's 3.3\,V input, while the ESP32's
+3.3\,V transmit line is read as a logic high by the Nano directly. Second, the sources of the MOSFETs are fed from the regulated logic supply, so the gas sensors' heaters are
+powered only when the gates are pulled low.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_circuit}
+\caption{Circuit and wiring diagram of the rover.}
+\label{fig:c4-circuit}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\imgslot[60mm]{rover_wiring.jpg}{0.6}{Photograph of the actual wiring (Nano, ESP32-CAM, L298N, MOSFET stages)}
+\caption{Wiring of the assembled rover (photograph to be added).}
+\label{fig:c4-wiring-photo}
+\end{figure}
+
+\subsection{Power Design}
+
+Two supplies are used. The \emph{logic supply} (battery and 5\,V regulator \placeholder{type, capacity}) powers the Nano, the ESP32-CAM and, through the MOSFETs, the gas sensors. The \emph{motor supply}
+(its own battery \placeholder{type, capacity}) powers only the L298N. Separating them prevents the voltage dips caused by starting motors from resetting the controllers, and the common ground gives
+all signals a shared reference. Motor current also adds electrical noise to the analog sensors, so soil and gas values read while driving can be noisy; the application shows them best when the rover is parked.
+Power saving comes from switching: the gas sensors, the highest consumers, are off unless the farmer needs them.
+
+\subsection{Safety Design for Driving}
+
+Safety must not depend on the network. The Nano stops forward motion when the measured distance is below the stop distance (default 20\,cm, adjustable from 5 to 100\,cm), and clears the obstacle only when the distance exceeds the stop
+distance by 5\,cm (hysteresis). Reverse and turning in place remain allowed so that the farmer can back away. The Nano stops the motors 700\,ms after the last drive command, and the ESP32 sends a stop after 500\,ms.
+The motor speed is capped at 230 of 255 and ramps up in steps so that the wheels do not slip and the battery does not see a current spike, while stopping is immediate. An obstacle stop does not resume by itself.
+
+\subsection{Mechanical Design}
+
+\placeholderblock{Describe the chassis (material, dimensions), the wheels and caster arrangement, how the electronics and sensors are mounted, the position of the soil probe and the camera, and the approximate mass of the rover.}

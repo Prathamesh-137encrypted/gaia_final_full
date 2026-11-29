@@ -1,0 +1,191 @@
+﻿\chapter{System Requirements and Analysis}\label{ch:requirements}
+
+This chapter identifies who uses GAIA, states what the system must do and how well, lists the hardware and software needed,
+assesses feasibility and records the main risks. The requirements are numbered so that Chapter~\ref{ch:testing} can trace tests back to them.
+
+\section{Stakeholders and Users}
+
+\begin{table}[H]
+\centering
+\caption{Stakeholders of GAIA.}
+\label{tab:c3-users}
+\small
+\begin{tabular}{|P{2.6cm}|P{5.2cm}|P{5.0cm}|}
+\hline
+\textbf{Stakeholder} & \textbf{Needs} & \textbf{Interaction}\\\hline
+Farmer (primary user) & Know the condition of the field quickly, ask questions, diagnose a leaf, drive the rover, in a familiar language & Android application\\\hline
+Administrator & Admit only genuine farmers, send one-time passwords, register rovers, see how many users are active & Admin panel inside the application\\\hline
+Operator / developer & Deploy the three parts on separate machines, see readiness, read logs & \texttt{.env} files, \texttt{/capabilities}, scripts\\\hline
+Rover (system actor) & Send telemetry and images, receive switch state and drive commands & HTTP over Wi-Fi\\\hline
+External services & Provide models, search, weather, maps, translation & REST APIs\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Personas}
+
+\textbf{Farmer.} A small-holder who owns a phone, reads Marathi or Hindi more comfortably than English, has intermittent
+connectivity and little time. She wants one screen that tells her whether the field is dry, and a simple way to ask what to do.
+\textbf{Administrator.} A teacher or cooperative coordinator who knows each farmer personally and wants to confirm a person before
+creating an account, using only their own phone.
+
+\section{Functional Requirements}
+
+\begin{table}[H]
+\centering
+\caption{Functional requirements.}
+\label{tab:c3-fr}
+\small
+\begin{tabular}{|c|P{9.4cm}|P{2.2cm}|}
+\hline
+\textbf{ID} & \textbf{Requirement} & \textbf{Objective}\\\hline
+FR-1 & A new farmer can request an account with name, phone number and preferred language & O6, O7\\\hline
+FR-2 & The administrator can list pending requests, send a one-time password for a request, reject a request, list and disable users, and see the number of active users & O6\\\hline
+FR-3 & A farmer verifies the one-time password, chooses a unique username that starts with a letter and sets a password; the account then becomes active & O6\\\hline
+FR-4 & A farmer can sign in with username or phone number and password; password reset reuses the one-time-password flow & O6\\\hline
+FR-5 & The farmer can choose the language (English, Hindi, Marathi, Tamil, Kannada) and the theme (system, light, dark), saved in the profile & O7\\\hline
+FR-6 & The rover sends temperature, humidity, soil, MQ-5 and MQ-6 readings once per second together with the state of its switches & O1\\\hline
+FR-7 & The backend stores a reading only if it is valid for the current sensor state: DHT11 values when not null; gas values only when the sensor is powered and warmed up; soil values only when the soil toggle is on; the distance is never stored & O2\\\hline
+FR-8 & The farmer can switch the soil probe, MQ-5 and MQ-6 on or off from the application, and the change reaches the rover within about a second & O1\\\hline
+FR-9 & The backend aggregates readings into five-minute windows with count, sum, minimum, maximum, first and last values & O2\\\hline
+FR-10 & The backend records, for every sensor and every five-minute bucket, whether it was recorded, off, had no reading, was offline or is unknown & O2\\\hline
+FR-11 & The backend detects rover sessions and writes English knowledge chunks (session, 30-minute window text, daily, event) and embeds them & O2\\\hline
+FR-12 & The farmer can drive the rover with a joystick; the rover stops on obstacles, on lost commands and on STOP & O1\\\hline
+FR-13 & The application warns of obstacles in tiers and says when the distance data is stale & O1, O7\\\hline
+FR-14 & The farmer sees a live camera preview and can request a higher-quality capture & O1\\\hline
+FR-15 & The farmer can ask questions in free text; the agent chooses among farm, web, policy, weather and shop tools, possibly several in one turn & O3, O4\\\hline
+FR-16 & Numbers shown to the farmer come from tool results through per-language templates; charts are built from tool results & O4\\\hline
+FR-17 & The farmer can submit a crop photograph (from the camera, gallery or rover) and receives a possibility-phrased assessment with visual evidence and, separately, the environmental context & O4\\\hline
+FR-18 & The farmer can add notes, which become searchable knowledge & O2, O4\\\hline
+FR-19 & Chat sessions and diagnoses are stored by the backend and can be reviewed & O4\\\hline
+FR-20 & The application shows at most a headline, three short notes, one or two charts and badges; all other information is available behind a Details button & O7\\\hline
+FR-21 & The system reports the readiness of every part (database, models, embeddings, search, translation) and says honestly when a capability is unavailable & O5, O9\\\hline
+\end{tabular}
+\end{table}
+
+\section{Non-Functional Requirements}
+
+\begin{table}[H]
+\centering
+\caption{Non-functional requirements.}
+\label{tab:c3-nfr}
+\small
+\begin{tabular}{|c|P{2.4cm}|P{9.2cm}|}
+\hline
+\textbf{ID} & \textbf{Category} & \textbf{Requirement}\\\hline
+NFR-1 & Accuracy & Every statistic equals the value recomputed from raw data; averages over several windows are count-weighted\\\hline
+NFR-2 & Privacy & Farm data is never sent to a cloud model unless explicitly allowed; web queries contain no names, phone numbers or fine coordinates; the agent database role cannot read personal data\\\hline
+NFR-3 & Security & Passwords hashed with argon2; one-time passwords hashed, expiring and attempt-limited; tokens expire; admin credentials come from configuration and are lock-out protected; rover control needs a key\\\hline
+NFR-4 & Safety & Forward motion stops below the obstacle distance without network involvement; drive commands expire automatically\\\hline
+NFR-5 & Reliability & Failure of a model, translation provider or search must not crash the system; unavailable parts are reported, never replaced by invented answers\\\hline
+NFR-6 & Modularity & Agents, backend and application are separate deployables that meet only through documented interfaces\\\hline
+NFR-7 & Usability & Minimal text, large touch targets, charts instead of tables, dark and light themes, five languages\\\hline
+NFR-8 & Performance & Interactive actions (switching a sensor, reading the home screen) feel immediate; agent answers stream stage updates because a small local model takes seconds to tens of seconds\\\hline
+NFR-9 & Maintainability & Typed interfaces, a single contract document, automated tests for every part, configuration only through environment variables\\\hline
+NFR-10 & Responsible AI & Diagnoses are possibilities, confidence is a rough indicator, gas values are relative indices, no pesticide doses, sources are shown\\\hline
+\end{tabular}
+\end{table}
+
+\section{Use Cases}
+
+Figure~\ref{fig:c3-usecase} shows the main use cases of the farmer, the administrator, the rover and the external services.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c3_usecase}
+\caption{Use-case diagram of GAIA.}
+\label{fig:c3-usecase}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Description of the key use cases.}
+\label{tab:c3-uc}
+\small
+\begin{tabular}{|P{3.0cm}|P{4.6cm}|P{5.0cm}|}
+\hline
+\textbf{Use case} & \textbf{Main flow} & \textbf{Alternative / exception}\\\hline
+Sign up & Farmer submits name, phone and language; waits; receives SMS code from administrator; verifies; sets username and password & Administrator rejects; code expires after 10 minutes; five wrong attempts lock the request\\\hline
+Ask the assistant & Farmer types a question; planner selects tool groups; tools return numbers and sources; answer shows headline, notes, chart & Language model unavailable: honest ``unavailable'' answer; coverage gap: status explained\\\hline
+Diagnose a photograph & Farmer photographs a leaf; the VLM describes evidence; farm context and research are added separately & Not a plant or poor image: recapture advice; model down: unavailable\\\hline
+Drive the rover & Farmer holds joystick; rover moves; banner warns of obstacles & Obstacle: forward motion cut; Wi-Fi drop: rover stops after 500 ms\\\hline
+Switch a sensor & Farmer toggles MQ-5; backend sets desired state; rover applies it in the next telemetry response & Warm-up: no valid readings for two minutes, shown as warming\\\hline
+\end{tabular}
+\end{table}
+
+\section{Hardware Requirements}
+
+\begin{table}[H]
+\centering
+\caption{Rover hardware requirements.}
+\label{tab:c3-hw}
+\small
+\begin{tabular}{|P{3.6cm}|P{9.0cm}|}
+\hline
+\textbf{Item} & \textbf{Requirement}\\\hline
+Controller with Wi-Fi and camera & AI-Thinker ESP32-CAM with PSRAM\\\hline
+Sensor controller & Arduino Nano (ATmega328P)\\\hline
+Sensors & DHT11, MQ-5, MQ-6, analog soil-moisture probe, HC-SR04 ultrasonic sensor\\\hline
+Drive & Two BO geared motors, L298N dual H-bridge driver, separate motor supply\\\hline
+Power switching & Two P-channel MOSFET stages for the gas sensors\\\hline
+Power & Battery and regulator for the logic supply \placeholder{type, capacity}; motor battery \placeholder{type, capacity}\\\hline
+Chassis and wheels & \placeholder{describe the chassis, wheels and caster}\\\hline
+\end{tabular}
+\end{table}
+
+\section{Software Requirements}
+
+\begin{table}[H]
+\centering
+\caption{Software requirements per machine.}
+\label{tab:c3-sw}
+\small
+\begin{tabular}{|P{2.8cm}|P{9.8cm}|}
+\hline
+\textbf{Machine} & \textbf{Software}\\\hline
+Backend PC & Python 3.14 (tested); FastAPI, SQLAlchemy 2, psycopg 3, pgvector, PyJWT, argon2-cffi; PostgreSQL 18 with pgvector 0.8.6 (tested); llama.cpp server for the embedding model\\\hline
+Agents PC & Python 3.14 (tested); FastAPI 0.165, LangGraph 1.2, langchain-core 1.8, langchain-openai 1.8, langchain-google-genai 4.5, SQLAlchemy 2.1, psycopg 3.3, ddgs 9.16; llama.cpp server with Qwen3-VL-4B-Instruct (Q4\_K\_M) and its vision projector\\\hline
+Phone & Android; Flutter 3.35 and Dart 3.9 to build; packages provider, http, fl\_chart, image\_picker, url\_launcher, shared\_preferences, flutter\_secure\_storage\\\hline
+Firmware & Arduino IDE with the Arduino-ESP32 core 3.x and the DHT sensor library\\\hline
+\end{tabular}
+\end{table}
+
+\section{Constraints and Assumptions}
+
+\begin{itemize}
+\item The rover, the backend machine, the agents machine and the phone share one Wi-Fi network or hotspot; the phone must be on the rover's network to drive it.
+\item The camera of the chosen module delivers 320$\times$240 pixels in the stable mode; image quality limits what a diagnosis can show.
+\item The gas sensors are uncalibrated and their output is treated as a relative index; the DHT11 is accurate to about $\pm$2\,\textdegree C and $\pm$5\,\% relative humidity.
+\item The prototype serves a few farmers; tenant isolation for the agents depends on tool code and is not a database guarantee (Section~\ref{sec:c4-security}).
+\item The one-time password is sent from the administrator's own Android phone; iOS is not supported.
+\item The generative models run on modest hardware, so answer times are of the order of seconds to tens of seconds.
+\end{itemize}
+
+\section{Feasibility Study}
+
+\textbf{Technical feasibility.} Every part uses open-source components that run on commodity hardware: a 4-billion-parameter quantised model on
+a laptop-class machine, PostgreSQL with pgvector, and a microcontroller rover. The components were exercised individually and together
+(Chapter~\ref{ch:testing}). \textbf{Economic feasibility.} The recurring cost is small: no paid SMS gateway, local models, free-tier or
+keyless external services. The rover parts cost \placeholder{total cost from the bill of materials, Appendix D}.
+\textbf{Operational feasibility.} The interface is designed for low text and low literacy, and the administrator workflow needs
+only a phone. The main operational dependency is a Wi-Fi network in the field.
+
+\section{Risk Analysis}
+
+\begin{table}[H]
+\centering
+\caption{Risks and mitigations.}
+\label{tab:c3-risk}
+\small
+\begin{tabular}{|P{3.2cm}|P{1.6cm}|P{7.8cm}|}
+\hline
+\textbf{Risk} & \textbf{Impact} & \textbf{Mitigation}\\\hline
+Small local model chooses tools badly or writes wrong numbers & High & Planner narrows tool groups; typed, validated tools; numbers from templates; numeric guardrail on advice text\\\hline
+Model server is down & High & Honest ``unavailable'' reply; partial answer with deterministic notes if tools had already run; automatic readiness recovery\\\hline
+Wi-Fi loss while driving & High & Stop after 500 ms (ESP32) and 700 ms (Nano); obstacle stop on the Nano\\\hline
+Sensor drift or switched-off sensors mislead the assistant & Medium & Coverage statuses; warm-up rule; relative-index wording\\\hline
+Low camera resolution & Medium & Phone photographs are the primary diagnosis input; rover capture is secondary\\\hline
+Translation errors & Medium & Numbers and names protected; templates for numeric text; native-speaker review of wording\\\hline
+Cloud model sees private data & High & Per-turn privacy block; image-only second opinion\\\hline
+Unauthorized access & High & Admin-approved accounts; hashed passwords and codes; lockouts; service and control keys\\\hline
+\end{tabular}
+\end{table}

@@ -1,0 +1,80 @@
+\section{User Interface and Experience Design}\label{sec:c4-ui}
+
+\subsection{Design Philosophy}
+
+The interface is built for a farmer who has little time, may read a language other than English comfortably, and should never have to read a table. The guiding rule is \textbf{show little, hide detail}. Every screen presents the answer first, in the form that is fastest to read:
+an exact number, a short phrase, or a graph. Everything verbose is available but hidden behind a single, consistent button, \emph{Details}, which opens a bottom sheet. This applies to the farmer screens and equally to the administrator screens.
+
+\subsection{Three Levels of Information}
+
+\begin{enumerate}
+\item \textbf{Glance.} A headline, at most three short notes, one or two charts and badges. This is what most farmers need and it fits on one screen without scrolling.
+\item \textbf{Tap.} An expanded chart, the coverage strip, the sources of an answer, the history of a conversation.
+\item \textbf{Details.} The tool trace, raw numbers, the sources with dates, the model and fallback used, the language translation information, the latency and warnings.
+\end{enumerate}
+
+\subsection{User Flows}
+
+Figure~\ref{fig:c4-userflow} shows the flow from launch. At start a splash screen checks for a stored token. A new farmer chooses the language on the sign-up screen (so that every following screen, including the waiting and code screens, is already in that language), waits for approval,
+enters the code and chooses a username and password. A returning farmer signs in with one field and a password. The main shell has four tabs; the profile and the administrator screens are reached from the application bar.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_userflow}
+\caption{User flow of the application.}
+\label{fig:c4-userflow}
+\end{figure}
+
+\subsection{Screen Inventory}
+
+\begin{table}[H]
+\centering
+\caption{Screens of the application.}
+\label{tab:c4-screens}
+\small
+\begin{tabular}{|P{2.6cm}|P{5.8cm}|P{4.2cm}|}
+\hline
+\textbf{Screen} & \textbf{Content at a glance} & \textbf{Behind Details or a tap}\\\hline
+Sign in & One field (username or phone), password, link to sign up and to password reset, server address sheet & --\\\hline
+Sign up & Name, phone, language picker with native names applied immediately & --\\\hline
+Waiting, code, credentials & Status text, code field, username with live availability check, password & --\\\hline
+Home & Rover status chip; up to five sensor tiles, each with the latest value, a band label and a sparkline; one note for today & Full chart of a sensor; coverage strip\\\hline
+Ask & One input box; stage chips while working; answer as a display block with follow-up suggestions & Tool trace, sources, model, translation, latency\\\hline
+Diagnose & Camera or gallery or rover capture; optional crop hint; result card with plant, status chip, rough-confidence meter, up to three evidence points and a small environment chart & Full evidence, assumptions, research sources\\\hline
+Rover & Live preview, three sensor switch cards with warm-up indicator, capture button, joystick, STOP, distance chip and obstacle banner & Obstacle stop distance setting\\\hline
+Profile & Name, username, phone, language, theme (system, light, dark), farm name, state and district, sign out & --\\\hline
+Admin & Three stat cards (active users, pending requests, rovers online); pending list with Send OTP and Reject; users; rover registration & Device and control keys (masked, copy button)\\\hline
+\end{tabular}
+\end{table}
+
+\subsection{Visual Design and Accessibility}
+
+The design uses Material 3 with a green and earth palette: a deep green primary colour (\texttt{\#1F7A4D}) for healthy and recorded states, amber for caution, red for danger, a calm blue for information, and soft off-white cards in the light theme with a matching dark theme.
+Touch targets are large, because the application is used outdoors and with one hand; cards are rounded; loading states use placeholders rather than spinners; empty and error states are friendly and short. System fonts are used so that Devanagari, Tamil and Kannada scripts render correctly without downloading fonts.
+
+\subsection{Localization Design}
+
+Text in the application is of two kinds. \emph{Static} text (labels, buttons, errors, sensor names, band labels, coverage statuses, administrator text and the note templates) is stored in localization files for the five languages and selected by the profile language, which can be switched at any time. \emph{Dynamic} text (the answers of the agents) is produced by the agents:
+the numeric sentences come from templates in the same five languages, and only the short advice text passes through the translation pipeline. Digits remain ASCII; a formatting function is the single place where native digits could later be added. The Hindi, Marathi, Tamil and Kannada wording was drafted with the help of a language model and needs review by native speakers, in particular for agricultural terms.
+
+\subsection{Chart Vocabulary}
+
+Four chart types cover all needs. The \textbf{line chart} draws the mean of each window with a shaded minimum--maximum band. The \textbf{bar chart} compares values such as the forecast. The \textbf{coverage strip} is a horizontal bar divided into five-minute buckets coloured by status: recorded (green), off (grey), no reading (amber), offline (red) and unknown (light grey), with a legend. The \textbf{gauge} shows a single value against its band.
+Charts are drawn from specifications supplied by the agents; the application does not compute data.
+
+\subsection{Driving Controls and Obstacle Alerts}
+
+The joystick is a large custom control whose position gives a throttle and a steering value in $[-1,1]$. While it is held, the application sends a drive command about every 120\,ms, at most one every 100\,ms; on release, on leaving the screen, when the application is paused and on the STOP button it sends a stop, retrying once. A red STOP button is always visible.
+
+The obstacle alert is a non-blocking banner at the top of the Rover screen with a distance chip over the live preview, not a modal dialog, because a dialog covering the joystick while steering would be dangerous. The tiers are: 60\,cm or more, no banner (the chip only); 30 to 60\,cm, an amber banner ``Obstacle ahead'' with the distance; under 30\,cm, a red banner with vibration. To avoid flicker a worse tier is raised only after two consecutive readings, and a tier is cleared only when the distance is 10\,cm above its threshold.
+A missing echo is treated as clear. If the distance data is older than three seconds the banner says that obstacle alerts are unavailable, because silence must never be read as safe. The alert is advisory: the rover's own obstacle stop does not depend on it.
+
+\subsection{Error, Empty and Offline States}
+
+Every screen has a defined state for loading, no data, no network and unavailable service. The Ask screen shows an honest message when the assistant is unavailable; the Home screen shows which sensors have no data and why; the Rover screen shows that driving needs the phone on the rover's network when the rover's address is not reachable.
+\begin{figure}[H]
+\centering
+\imgslot[40mm]{ui_states.png}{0.6}{Screenshot showing an unavailable-assistant message and an empty-state screen}
+\caption{Error and empty states (screenshot to be added).}
+\label{fig:c4-ui-states}
+\end{figure}

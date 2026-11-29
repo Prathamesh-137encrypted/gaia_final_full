@@ -1,0 +1,949 @@
+
+Pasted text(20261128-185916).txt
+Document
+I've reviewed the latest Antigravity report. The Agent A LLM integration has been implemented, tested and committed successfully. There is also an important discovery about your installed Qwen model that we should preserve.
+
+1. What Antigravity discovered
+Qwen 3 4B
+
+Found and tested
+Your laptop has:
+
+Qwen3-VL-4B-Instruct-Q4_K_M.gguf
+
+llama.cpp server, version 0.9.0-dev
+
+OpenAI-compatible API with tool calling.
+
+Important: this is Qwen3-VL-4B, not the standard text-only Qwen3-4B model.
+
+Ollama
+
+Different model installed
+Ollama currently contains qwen2.5-coder:1.5b, not qwen3:4b.
+
+Gemini
+
+Not configured
+The adapter is implemented, but GEMINI_API_KEY is missing.
+
+Antigravity correctly chose to use your existing Qwen3-VL GGUF through llama.cpp instead of downloading another model.
+
+2. Implementation results
+The following components have been implemented:
+
+Component
+
+Status
+
+TextLLMProvider interface
+
+Done
+
+llama.cpp adapter
+
+Done
+
+Ollama adapter
+
+Done
+
+Gemini adapter
+
+Done
+
+Automatic fallback router
+
+Done
+
+Agent A multi-turn tool calling
+
+Done
+
+Provider configuration
+
+Done
+
+Readiness reporting
+
+Done
+
+The router supports multiple modes, including primary_with_fallback, primary_only, fallback_only and none.
+
+Most importantly, it preserves conversation history and tool results when switching providers, preventing previously executed tools from running twice.
+
+3. Actual test results
+Default Agentic Engine suite
+
+51
+passed
+
+6
+skipped
+
+Live Qwen3-VL-4B integration
+
+3
+passed
+
+1
+skipped
+
+116.46 seconds. The skipped test was the live Gemini test because the API key was not configured.
+
+Live PostgreSQL integration
+
+Passed
+1 passed
+
+Backend regression
+
+Passed
+20 passed, 1 skipped. Live pgvector test also passed.
+
+Three particularly important live tests succeeded:
+
+Qwen generated responses and performed native tool calling.
+
+Agent A answered a Query My Farm question using actual PostgreSQL-backed soil-moisture readings.
+
+Agent A's open-ended mode and cloud farm-context restriction worked.
+
+Pasted text(20261128-185916).txt
+4. One issue: Agent A readiness
+There is a distinction between implementation and the currently running configuration.
+
+The latest readiness snapshot reports:
+
+Agent B: operational.
+
+Agent A: not operational.
+
+PostgreSQL: connected.
+
+Primary provider: llama.cpp.
+
+Primary available: false.
+
+Gemini key: missing.
+
+This happened because the readiness check was performed without llama-server running on port 11435.
+
+It does not contradict the successful live Qwen tests, which launched the server during their execution.
+
+5. What you should do now
+I recommend two immediate actions.
+
+First: configure Gemini.
+
+Open:
+
+P:\gaia\.env
+
+Add your actual API key:
+
+GEMINI_API_KEY=YOUR_ACTUAL_GEMINI_API_KEY
+Keep it out of Git and never paste it into the source code.
+
+Second: ask Antigravity to perform a runtime verification.
+
+Here is the next prompt.
+
+GAIA — Agent A Runtime Activation and Dual-Provider Verification
+The provider-independent LLM architecture has been implemented and committed.
+
+Current configuration:
+
+Primary: llama.cpp
+
+Local model: Qwen3-VL-4B-Instruct-Q4_K_M.gguf
+
+Local server: http://127.0.0.1:11435/v1
+
+Fallback: Google Gemini
+
+Gemini SDK adapter: implemented
+
+Gemini API key: currently unconfigured
+
+PostgreSQL: running on 127.0.0.1:5434
+
+Objective: Activate Agent A in the actual development environment and verify its runtime behavior.
+
+1. Verify the local Qwen runtime
+Inspect the existing .env configuration.
+
+Verify:
+
+Correct GGUF model path.
+
+llama-server.exe path.
+
+Port 11435.
+
+Model loads successfully.
+
+Health endpoint responds.
+
+Tool calling works.
+
+Do not download another model.
+
+Do not change model weights or quantization.
+
+If the server is not running, start the existing llama-server using the documented configuration and verify it.
+
+2. Verify Agent A readiness
+Start the Agentic Engine using the existing environment.
+
+Check:
+
+GET /readiness
+
+GET /capabilities
+
+Confirm:
+
+Primary provider is llama.cpp.
+
+Primary model is the existing Qwen3-VL-4B model.
+
+Primary provider is available.
+
+Agent A is operational.
+
+Agent B remains operational.
+
+PostgreSQL remains connected.
+
+Do not mark Agent A operational unless a real provider health check succeeds.
+
+3. Configure Gemini
+Check whether GEMINI_API_KEY is available in the local .env.
+
+If it is missing, report the exact environment variable that needs configuration.
+
+Do not request or print the key in logs.
+
+Do not fabricate successful Gemini requests.
+
+If a key is available, perform one minimal non-sensitive live smoke test.
+
+4. Verify fallback
+Test the following in an isolated test environment:
+
+Qwen available: Qwen handles the request.
+
+Qwen unavailable: Gemini handles a permitted non-sensitive request.
+
+Both unavailable: explicit provider-unavailable response.
+
+Farm context included: Gemini fallback is blocked while the cloud-transfer setting is false.
+
+Never send private farm telemetry to Gemini during this test.
+
+Never repeat previously executed tools when switching providers.
+
+5. Test actual Agent A API
+Test:
+
+POST /internal/v1/agent-a/chat
+
+Use the actual development farm.
+
+Test:
+
+Open-ended agricultural question.
+
+Query My Farm soil-moisture question.
+
+Historical humidity question.
+
+Missing sensor information.
+
+Tool-calling sequence.
+
+Structured response.
+
+Verify numerical answers against PostgreSQL.
+
+Do not use fabricated values.
+
+6. Runtime persistence
+Verify that the local model server and Agentic Engine can be restarted independently.
+
+Document the correct startup sequence.
+
+Do not install additional Windows services without approval.
+
+7. Final report
+Provide:
+
+Qwen runtime status.
+
+Agent A readiness.
+
+Agent B readiness.
+
+PostgreSQL connectivity.
+
+Gemini configuration status.
+
+Live Gemini result, if applicable.
+
+Fallback test results.
+
+Actual Agent A API results.
+
+Exact startup commands.
+
+Do not modify the committed provider architecture unless a concrete defect is discovered.
+
+Do not push anything to a remote.
+
+6. My architectural recommendation going forward
+One thing I would retain from this implementation is the distinction between your two Qwen models:
+
+Qwen3-VL-4B: Your existing multimodal model for Agent B's vision pipeline.
+
+Qwen3-VL-4B GGUF through llama.cpp: Currently being used for Agent A's text and tool-calling tests.
+
+Although the same model family can support both tasks, keep Agent A and Agent B's inference configurations independent.
+
+Also, keep the provider interface generic enough to support a future dedicated text model. You shouldn't need to redesign Agent A when you eventually upgrade.
+
+Overall verdict: The LLM architecture is implemented and the local Qwen integration has passed live tests. The remaining immediate task is configuring Gemini and verifying Agent A's normal runtime readiness.
+
+
+Pasted text(20261128-193431).txt
+Document
+Listed 2 tasks
+Ran verify active endpoints and workspace status
+
+All checks from the runtime activation and dual-provider verification milestone are complete, and the services remain live right now:
+
+- **Local Qwen 3 4B (llama-server.exe)**: Running on 127.0.0.1:11435 (PID 4828), GET /health -> 200 {"status": "ok"}.
+- **GAIA Agentic Engine (uvicorn gaia_vlm.serve:app)**: Running on 127.0.0.1:8010 (PID 24872), GET /readiness -> 200 {"status": "ready", "agents": {"agent_b": true, "agent_a": true}, "primary_available": true, "farm_connected": true, "gemini_key_present": false}.
+- **PostgreSQL + pgvector (gaia-backend-postgres)**: Running healthy on 127.0.0.1:5434.
+- **GAIA Backend (127.0.0.1:8000)**: Not currently listening.
+- **Git Working Copy (P:\gaia)**: git diff --stat is empty (tests/test_integration_postgres.py shows M in git status solely from Windows CRLF/LF EOL status after restore).
+
+How would you like to proceed next? For example:
+1. **Configure and live-test GEMINI_API_KEY**: Supply GEMINI_API_KEY in [P:\gaia\.env](file:///P:/gaia/.env) and run the live non-sensitive Gemini smoke & failover check.
+2. **Tighten numerical grounding in Agent A**: Prevent prose rounding/approximation mismatches (such as the observed 41.4% vs true 40.7333% raw average when Qwen aggregates multi-window farm_telemetry_query outputs, or coverage disabled-sensor phrasing).
+3. **Start GAIA Backend (127.0.0.1:8000)**: Run a live end-to-end check through Backend /api/v1/assistant/chat -> Engine 127.0.0.1:8010 -> Qwen 127.0.0.1:11435 + PostgreSQL 127.0.0.1:5434 (plus Agent B /api/v1/diagnoses).
+4. **Leave as-is / Shut down daemons**: Keep 11435 and 8010 running for manual testing or stop them cleanly.
+
+Give a single final prompt which will finish everything
+…
+The latest verification confirms that the local Qwen-powered Agentic Engine and Agent B are operational, PostgreSQL is connected, and the provider architecture is committed and unchanged. The remaining work is to improve numerical accuracy, configure and verify Gemini if a key is available, bring up the Backend, run the complete end-to-end tests, and leave the system in a clean, documented state.
+
+Use this as your single final Antigravity prompt. It is designed to finish the integration rather than just report more partial checks.
+
+GAIA — Final Integration, Accuracy, Dual-Provider and End-to-End Stabilization
+You are working on the GAIA project across two independent workspaces:
+
+Agentic Engine: P:\gaia
+
+Backend: P:\gaia_backend
+
+Your task is to complete the remaining integration and stabilization work, verify the system end-to-end, document the final operational state, and provide a definitive completion report.
+
+1. Non-negotiable safety rules
+Before making changes:
+
+Inspect both workspaces, Git branches, current commits, working-tree status, running processes, ports, .env configuration, and existing documentation.
+
+Preserve the existing provider architecture and all existing working functionality.
+
+Do not modify, retrain, replace, or overwrite Agent B's existing vision models, checkpoints, preprocessing, inference pipeline, or model configuration.
+
+Do not delete PostgreSQL volumes, databases, tables, migrations, or seeded data.
+
+Do not reset Git, force-push, push to remotes, or perform destructive cleanup.
+
+Do not initialize Git in P:\gaia_backend automatically.
+
+Do not expose API keys, database credentials, or secrets in logs, reports, screenshots, commits, or chat.
+
+Keep Backend and Agentic Engine independently deployable.
+
+Make narrowly scoped changes. Back up or preserve existing files before modifying them.
+
+Run tests after each meaningful change and inspect the final diff before committing.
+
+Never claim a test passed unless it was actually executed and its result inspected.
+
+2. Establish the current operational baseline
+Verify these components independently:
+
+Component	Expected endpoint
+PostgreSQL + pgvector	127.0.0.1:5434
+Local Qwen llama.cpp server	127.0.0.1:11435
+Agentic Engine	127.0.0.1:8010
+GAIA Backend	127.0.0.1:8000
+The current local model is:
+
+Qwen3-VL-4B-Instruct-Q4_K_M.gguf
+
+It is served through llama.cpp, not Ollama. Preserve the existing GGUF path and provider configuration. Do not download another model or change model weights.
+
+Verify:
+
+llama.cpp /health, /v1/models, and native tool calling.
+
+Engine /readiness and /capabilities.
+
+PostgreSQL connectivity and pgvector.
+
+Agent A and Agent B readiness independently.
+
+Existing database views and reader permissions.
+
+Backend health and API route availability.
+
+The Engine should recover Agent A readiness automatically when the local Qwen server restarts, without requiring an Engine restart.
+
+3. Fix Agent A numerical grounding — highest priority
+The latest live test exposed an important issue:
+
+Actual raw soil-moisture readings: 6.
+
+Actual mean: 40.7333%.
+
+Actual minimum: 38.5%.
+
+Actual maximum: 42.5%.
+
+The model generated 41.4% in prose after receiving multiple precomputed windows.
+
+This is unacceptable for numerical answers.
+
+Inspect:
+
+farm_telemetry_query
+
+Tool argument and result schemas
+
+Precomputed-window aggregation
+
+Raw telemetry aggregation
+
+retrieved_measurements_summary
+
+relevant_numerical_observations
+
+Agent A's multi-turn tool execution loop
+
+Final answer generation and response serialization
+
+Implement deterministic numerical aggregation in Python/SQL rather than asking the LLM to calculate averages from separate windows.
+
+Requirements:
+
+Prefer exact database aggregation over model-generated arithmetic.
+
+For averages, use the actual underlying reading counts and sums. Do not take an unweighted average of window averages when their counts differ.
+
+Preserve units, sample counts, time windows, minimums, maximums, and missing-data status.
+
+Clearly distinguish:
+
+Raw-reading average.
+
+Weighted average across windows.
+
+Unweighted average of window means.
+
+Do not present a window mean as the raw-reading mean.
+
+Do not invent zero values for sensors with no readings.
+
+Never silently substitute a missing value with zero.
+
+Ensure the model's final prose uses authoritative structured numerical observations.
+
+Where possible, generate numerical sentences from deterministic templates or validate extracted numbers against structured results before returning the answer.
+
+If a generated numerical claim conflicts with the authoritative data, correct it or return a safe, clearly qualified answer.
+
+Preserve the existing response schema unless a backward-compatible extension is necessary.
+
+Add regression tests using the existing seeded PostgreSQL data.
+
+At minimum, verify that a soil-moisture query reports:
+
+Count: 6
+
+Mean: 40.7333%
+
+Minimum: 38.5%
+
+Maximum: 42.5%
+
+Also verify humidity:
+
+Count: 7
+
+Mean: 69.0%
+
+Minimum: 64.0%
+
+Maximum: 74.0%
+
+Test different window sizes and unequal counts to ensure weighted aggregation is correct.
+
+4. Fix sensor coverage interpretation
+The latest coverage test exposed another grounding issue.
+
+The database indicates:
+
+soil_moisture: disabled count 1.
+
+soil_moisture_adc: disabled count 2.
+
+mq2: disabled false, but missing count 285.
+
+Other coverage records must be interpreted from their actual database fields.
+
+Agent A must distinguish:
+
+Disabled sensor.
+
+Offline sensor.
+
+Missing readings.
+
+No historical data.
+
+Sensor not configured.
+
+Unknown status.
+
+Do not infer that a sensor is disabled merely because it has no readings or has many missing windows.
+
+Use structured coverage data as the source of truth. Add tests for these distinctions and verify the generated response.
+
+5. Complete Gemini backup-provider configuration
+The provider architecture already supports:
+
+primary_with_fallback
+
+primary_only
+
+fallback_only
+
+none
+
+The current primary is local llama.cpp/Qwen. Gemini is the configured backup provider.
+
+Current configuration indicates that Gemini credentials are absent.
+
+Tasks:
+
+Inspect the Gemini adapter, routing logic, configuration, and dependency versions.
+
+Verify the configured Gemini model identifier against the actual supported model list using the official Google GenAI SDK/API documentation or a real API model-list request when credentials are available.
+
+Do not assume gemini-3.8-flash is a valid model identifier. Correct it only after verification.
+
+Keep the model configurable through .env.
+
+Keep GEMINI_API_KEY out of source code and Git.
+
+Never ask the user to paste the key into the chat.
+
+If a key already exists in an approved local environment, use it without printing it.
+
+If no key exists, leave Gemini safely unconfigured and provide the exact PowerShell command for the user to set it locally.
+
+The existing policy must remain:
+
+GAIA_TEXT_LLM_GEMINI_ALLOW_FARM_CONTEXT=false
+
+Do not send farm telemetry, personal farmer information, sensor data, or other farm-specific context to Gemini while this setting is false.
+
+Verify these cases:
+
+Qwen available: Qwen answers; Gemini is not called.
+
+Qwen unavailable, non-sensitive open-ended question: Gemini is used if configured.
+
+Qwen fails during a multi-turn tool cycle: previously executed tools are not executed a second time.
+
+Both providers unavailable: return a controlled unavailable response.
+
+Farm-context request with cloud fallback disabled: Gemini is never called.
+
+Gemini authentication or invalid-model errors: return a safe, meaningful error without leaking secrets.
+
+If credentials are unavailable, use mocked Gemini tests for routing and explicitly mark live Gemini verification as pending. Never fabricate a successful live test.
+
+6. Complete Backend-to-Engine integration
+The architecture must remain:
+
+Client → GAIA Backend → Agentic Engine → Qwen/Gemini + approved Backend data views
+
+The Backend owns:
+
+PostgreSQL storage.
+
+Farmer, farm, plot, device and telemetry data.
+
+Ingestion and aggregation.
+
+Knowledge storage.
+
+Session/conversation persistence.
+
+Public application APIs.
+
+The Agentic Engine owns:
+
+Agent A orchestration.
+
+Agent B visual agronomy inference.
+
+LLM provider adapters and routing.
+
+Tool execution and agent-specific reasoning.
+
+The Engine must not independently become the owner of Backend storage or duplicate conversation persistence.
+
+Start the Backend using its existing documented development procedure. Do not invent commands before inspecting its project structure and configuration.
+
+Verify:
+
+Backend health endpoint.
+
+Backend-to-Engine connectivity.
+
+Backend assistant chat route.
+
+Engine Agent A route.
+
+Engine Agent B route.
+
+PostgreSQL connectivity.
+
+Authentication and internal service credentials.
+
+Error propagation and request timeouts.
+
+Response schema compatibility.
+
+Perform an end-to-end Agent A request through the Backend, not just directly against the Engine.
+
+Perform an Agent B diagnosis request through the Backend using an existing supported test image or fixture. Do not modify the vision pipeline or fabricate a diagnosis.
+
+If Backend startup fails, diagnose and fix only the actual blocking issue. Do not weaken authentication or security to make the test pass.
+
+If a complete Backend-to-Engine route does not yet exist, implement the smallest backward-compatible integration needed and document the contract.
+
+7. Verify Agent A tool behavior and grounding
+Test the following against the real seeded PostgreSQL database:
+
+Open-ended agricultural question.
+
+Query my farm — soil moisture.
+
+Historical humidity query.
+
+Missing sensor query (mq2).
+
+Disabled sensor query (soil_moisture_adc).
+
+Sensor coverage query.
+
+Knowledge retrieval query.
+
+A query that requires multiple tools.
+
+For each test inspect:
+
+HTTP status.
+
+Structured response.
+
+Final natural-language response.
+
+Tool names and execution trace.
+
+Numerical observations.
+
+Provider and model metadata.
+
+Fallback metadata.
+
+Latency.
+
+Whether any unsupported information was invented.
+
+Do not let the LLM override database facts.
+
+8. Test provider and service resilience
+Run controlled tests for:
+
+Stop and restart llama.cpp while Engine remains running.
+
+Confirm Agent A readiness changes appropriately.
+
+Confirm readiness recovers when llama.cpp returns.
+
+Restart Engine while llama.cpp remains running.
+
+Restart Backend independently.
+
+Verify Backend can reconnect to Engine.
+
+Verify PostgreSQL remains healthy throughout.
+
+Do not kill unrelated processes or terminate services that are not owned by GAIA.
+
+9. Add a reliable startup and shutdown workflow
+Create or update documented PowerShell scripts in the appropriate workspace, preferably:
+
+scripts/start_gaia.ps1
+
+scripts/stop_gaia.ps1
+
+scripts/status_gaia.ps1
+
+Inspect existing scripts first and avoid duplicates.
+
+Startup should:
+
+Verify Docker Desktop and PostgreSQL availability.
+
+Start the existing PostgreSQL container if stopped.
+
+Verify PostgreSQL health.
+
+Start llama.cpp with the existing GGUF and configuration.
+
+Wait for llama.cpp /health.
+
+Load P:\gaia\.env into the Engine process without displaying secrets.
+
+Start the Engine on 127.0.0.1:8010.
+
+Start the Backend on 127.0.0.1:8000 using its existing environment and startup procedure.
+
+Wait for each health/readiness endpoint.
+
+Print a concise status summary without exposing credentials.
+
+Shutdown should:
+
+Stop only GAIA-owned processes.
+
+Stop Backend, Engine, and llama.cpp cleanly.
+
+Leave PostgreSQL running by default unless an explicit optional argument requests otherwise.
+
+Never stop unrelated containers or services.
+
+Status should show:
+
+PostgreSQL.
+
+Qwen.
+
+Engine.
+
+Backend.
+
+Agent A.
+
+Agent B.
+
+Gemini configuration status, without revealing the key.
+
+Semantic search readiness.
+
+Active provider and model.
+
+Scripts must be idempotent and safe to run repeatedly. Use process ownership/command-line validation before stopping processes.
+
+10. Semantic search and embedding readiness
+Inspect the current knowledge retrieval implementation.
+
+Semantic retrieval is currently not ready because an embedding model is not configured.
+
+Do not fabricate embeddings or silently claim semantic search is operational.
+
+Determine the smallest provider-agnostic configuration needed to support embeddings in the future. Keep embedding configuration independent of the text-generation provider so Qwen/Gemini model changes do not break it.
+
+For this milestone:
+
+Preserve lexical search.
+
+Preserve pgvector.
+
+Report semantic search as unavailable if the embedding provider is not configured.
+
+Document the exact configuration required to activate it later.
+
+Do not download a model without a clear need and explicit authorization.
+
+11. Security and data isolation
+Review the Engine's database reader access and internal APIs.
+
+Verify:
+
+Reader can access only the approved views.
+
+Reader cannot modify database data.
+
+Database credentials are not exposed in API responses or logs.
+
+Internal Backend-to-Engine calls require the intended authentication.
+
+Cloud fallback policy is enforced before sending any farm context.
+
+User/farm/plot identifiers are validated against authenticated context rather than trusted blindly from model-generated tool arguments.
+
+Important: session GUC values such as app.current_farm_id and app.current_plot_id are not an independent authorization boundary when a shared reader can set them. Do not claim tenant isolation is secure unless it is actually enforced by a trusted boundary. Document this limitation and implement a safe authorization boundary only if it can be done without breaking the current architecture.
+
+12. Test and quality gates
+Run all relevant test suites:
+
+Agentic Engine
+
+Full unit and integration test suite.
+
+Provider/router tests.
+
+Numerical aggregation tests.
+
+Coverage interpretation tests.
+
+Live PostgreSQL integration tests.
+
+Live Qwen integration tests.
+
+Gemini live smoke test only if a real key is available.
+
+Backend-to-Engine integration tests.
+
+Agent B regression tests.
+
+Backend
+
+Full test suite.
+
+PostgreSQL/pgvector integration tests.
+
+Assistant API tests.
+
+Agent B diagnosis API tests.
+
+Authentication and error-handling tests.
+
+Also run:
+
+Ruff or the project's configured linter.
+
+Type checking if configured.
+
+Import checks.
+
+Git diff review.
+
+Never change a test merely to make it pass without understanding why it failed. Do not remove existing tests or weaken assertions.
+
+13. Git and change management
+Before committing:
+
+Inspect all changed files.
+
+Ensure .env, secrets, database dumps, model weights, caches, and generated artifacts are not staged.
+
+Preserve the existing branch and baseline tag.
+
+Keep commits scoped and descriptive.
+
+Do not push.
+
+Commit only verified Engine changes on the existing integration branch if that is the current intended branch.
+
+For Backend, preserve its existing version-control situation. Do not initialize Git automatically.
+
+If no code changes are needed, do not create an empty commit.
+
+14. Final completion report
+When all work is complete, provide a concise but detailed report with:
+
+Final architecture and service topology.
+
+Current status of all four services and their ports.
+
+Agent A readiness and actual Qwen model.
+
+Agent B readiness and confirmation that its checkpoints/pipeline remain unchanged.
+
+Gemini configuration and whether a real live test was possible.
+
+Numerical grounding fixes and exact regression results.
+
+Sensor coverage interpretation results.
+
+Backend-to-Engine end-to-end test results.
+
+PostgreSQL and pgvector status.
+
+Semantic search status.
+
+Security limitations that remain.
+
+Test counts and failures/skips.
+
+Files changed and commits created.
+
+Exact startup, status, and shutdown commands.
+
+Any remaining manual action required from the user.
+
+Use explicit labels:
+
+PASS
+
+FAIL
+
+BLOCKED
+
+NOT TESTED
+
+Do not call the project fully complete if a required integration or live test remains blocked.
+
+Definition of done
+This milestone is complete only when:
+
+Local Qwen works as Agent A's primary provider.
+
+Gemini backup is verified live if credentials are available, otherwise safely configured and explicitly marked pending.
+
+Numerical answers match authoritative database aggregation.
+
+Coverage explanations distinguish disabled, offline, and missing sensors.
+
+Agent A works through the Backend API.
+
+Agent B works through the Backend API without changes to its vision pipeline.
+
+PostgreSQL remains healthy and data intact.
+
+Independent service restart/recovery works.
+
+Startup, status, and shutdown scripts are tested.
+
+All applicable tests pass.
+
+No secrets or generated model files are committed.
+
+Final Git diff is reviewed and changes are committed only where appropriate.
+
+Proceed autonomously through the tasks in order. Do not stop after producing a plan or asking me to choose between tasks. If an action requires a secret, permission, or manual input that is unavailable, complete all independent work, leave the system in a safe state, and clearly identify that single remaining action.
+
+One important limitation: Gemini cannot be live-tested until a valid API key is available locally. The prompt explicitly tells Antigravity to complete everything else without waiting for that key, and to distinguish a mocked fallback test from a real Gemini API test.
+

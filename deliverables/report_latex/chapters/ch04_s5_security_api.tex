@@ -1,0 +1,84 @@
+\section{Security, Accounts and API Design}\label{sec:c4-security}
+
+\subsection{Threat Model}
+
+GAIA stores personal data (names, phone numbers) and farm data, and it can move a physical machine. We consider five threats: (1) a stranger creating an account or guessing a password; (2) a farmer reading another farm's data; (3) private farm data leaving to a third party;
+(4) someone on the same Wi-Fi network driving the rover or posting fake telemetry; (5) a model or a user input causing harmful database access. Each has a specific countermeasure in the design.
+
+\subsection{Accounts and Authentication}
+
+The login screen has a single field that accepts a username \emph{or} a phone number, and a password. The backend recognises a phone number by its shape; usernames must start with a letter, so the two can never be confused, and a username is unique irrespective of case.
+Passwords are stored only as argon2 hashes~\cite{rfc9106}. A failed login always returns the same generic error whether the user exists or not, and attempts are rate limited. After sign-in the backend issues a short-lived access token (60 minutes) and a refresh token (30 days) as signed JSON Web Tokens~\cite{rfc7519}
+that carry only the user identifier and the token type; the application refreshes the access token automatically when a request returns \texttt{401}. The farmer's language and theme are stored in the profile on the backend so that they follow the farmer to a new phone, and the language is also what the agents use for translation.
+
+\subsection{Admin-Approved Sign-Up with a One-Time Password}
+
+New farmers cannot simply register. The flow, shown as a state machine in Figure~\ref{fig:c4-otp-state} and as a sequence in Figure~\ref{fig:c4-callflow-signup}, is:
+
+\begin{enumerate}
+\item The farmer enters name, phone number and language. The backend creates a pending user and a pending request, and the application shows ``waiting for approval'' and polls the request.
+\item The administrator opens the admin panel inside the application (after logging in with credentials held in the backend configuration), sees the pending requests and chooses \emph{Send OTP}.
+\item The backend generates a six-digit code, stores only a keyed hash of it with a ten-minute expiry and five allowed attempts, and returns the code and a fixed message template (``GAIA: Your verification code is \ldots'') to the administrator's application only.
+\item The administrator's application opens the phone's SMS application with the farmer's number and the message prefilled (an \texttt{sms:} link); the administrator taps send. The backend cannot know the SMS was actually sent, so the panel offers resend, which generates a new code.
+\item The farmer enters the code. After a correct code the backend issues a short-lived setup token; the farmer chooses a unique username and a password, the backend creates the farm and activates the account and returns the tokens.
+\end{enumerate}
+
+Password reset reuses exactly the same steps for an existing farmer, and the reset request returns the same response whether or not the phone number exists, so it cannot be used to discover accounts.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_otp_state}
+\caption{States of a sign-up (or reset) request.}
+\label{fig:c4-otp-state}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_callflow_signup}
+\caption{Sequence of sign-up, administrator approval, SMS and activation.}
+\label{fig:c4-callflow-signup}
+\end{figure}
+
+\subsubsection{Why this design}
+The usual design sends the code automatically through an SMS gateway. In India, messages through commercial gateways generally require registration of sender identity and message templates, which is slow, and a gateway costs money per message. A pure software service cannot send an SMS from a phone number, because SMS
+travels only through a telecom network. The alternatives we considered were a commercial gateway or Firebase phone authentication, an Android phone with a SIM acting as a gateway controlled over the network, and a GSM module. The GSM module relies on 2G, which many networks have retired, and the phone gateway needs the phone to stay online. The chosen design costs nothing,
+needs only the administrator's phone, and adds a useful human step: for an application intended for farmers only, the administrator confirms a person before an account exists. Its drawbacks are that the farmer waits for the administrator and that it does not scale; a gateway can be added later behind the same interface. The prototype supports Android only.
+
+\subsection{Administrator Access}
+
+The administrator's username and an argon2 password hash are set in the backend's environment (a plain password is accepted only as a development convenience when no hash is set). The administrator logs in from the application and receives a short-lived admin token that is kept in memory only, never on disk.
+Five failed attempts in fifteen minutes lock the admin login. Because the admin entry is part of the same application that farmers install, nothing secret is in the application: every admin endpoint checks the admin token on the backend, and a farmer's token is refused.
+
+\subsection{Rover Security}
+
+Each rover has a \emph{device key}, shown once when the administrator registers it and stored only as a hash. The rover sends it in a header with every telemetry post, image upload and command poll, and the backend resolves it to the rover and its farm. Driving uses a second secret, the \emph{control key}, which the ESP32 checks on every drive, stop, configuration and state request. It is derived by the backend from its secret and the device identifier (a keyed hash), so it need not be stored, and
+it is shown to the farm's owner in the application and to the administrator at registration. Both keys travel over plain HTTP on the local network, which is acceptable for a prototype and not for a hostile network.
+
+\subsection{Access of the Agents to the Database}
+
+The agents read the database directly, but only through five views with a dedicated role that can read nothing else, cannot write, runs in read-only transactions, has a five-second statement timeout and at most five connections. No personal data (names, phone numbers) appears in the views.
+The language model never writes SQL: each tool builds its query from a fixed template with bound parameters, validates the sensor and statistic against allow-lists, clamps the time range and caps the number of rows.
+
+\textbf{An honest limitation.} The farm filter of every agent query is applied in tool code from the trusted context. The database role itself can read the views of all farms, so a compromise of the agents machine would expose every farm's data. A per-request database setting would not change this, because a shared role can set any
+value. Hard tenant isolation would need a separate credential per farm or a service in front of the database; we document this limit and consider it acceptable for a demonstration with a handful of farmers.
+
+\subsection{Privacy of Farm Data}
+
+Farm data stays on the machines the team controls. The cloud fallback model is skipped for any turn that has farm data in it, unless an explicit environment setting allows it; the second-opinion tool sends only the photograph. Web queries are cleaned of e-mail addresses, phone numbers, identifiers and fine coordinates, and
+translation sends only advice text (numbers and names are replaced by placeholders). The logs and error responses contain short codes and never keys, URLs or provider text.
+
+\subsection{API Design Principles}
+
+The interfaces follow six principles. \textbf{Contract first}: one document fixes every endpoint, JSON shape, table, view and environment variable. \textbf{Typed and validated}: all bodies are validated, and tool arguments are typed. \textbf{Stateless agents}: nothing is kept between agent requests. \textbf{Honest status}: every response says \texttt{ok}, \texttt{partial}, \texttt{unavailable} or \texttt{error} with a reason.
+\textbf{Streaming for slow work}: chat uses server-sent events with stage updates (translating, planning, querying, searching, writing) so that the application can show progress while a small local model works. \textbf{Display-ready}: agents return display blocks and a separate details block, so every client shows the same minimal view. The full list of endpoints is in Appendix~C.
+
+\subsection{Telemetry Call Flow}
+
+Figure~\ref{fig:c4-callflow-telemetry} shows how a frame travels from the Nano to the database, how the switch state returns to the rover in the response, and what the scheduler does afterwards.
+
+\begin{figure}[H]
+\centering
+\input{figures/diagrams/c4_callflow_telemetry}
+\caption{Sequence of telemetry ingestion and the periodic scheduler.}
+\label{fig:c4-callflow-telemetry}
+\end{figure}

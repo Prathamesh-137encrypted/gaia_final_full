@@ -1,0 +1,23 @@
+\scaledtikz{\begin{tikzpicture}[x=2.45cm,y=-0.72cm]
+\foreach \i/\n in {0/Farmer app,1/Backend,2/Agent B,3/VLM,4/Tools,5/DB views} {
+  \node[box,minimum width=20mm] at (\i,0) {\n};
+  \draw[dashed] (\i,0.55) -- (\i,17.6);
+}
+\draw[arr] (0,1.3) -- node[lbl,above]{POST /diagnoses (photo, crop hint)} (1,1.3);
+\draw[darr] (1,2.3) -- node[lbl,above]{202 processing, id} (0,2.3);
+\draw[arr] (1,3.3) -- node[lbl,above]{image + payload + context} (2,3.3);
+\draw[arr] (2,4.3) -- node[lbl,above]{image, strict JSON prompt} (3,4.3);
+\draw[darr] (3,5.3) -- node[lbl,above]{visual JSON (repair once)} (2,5.3);
+\draw[arr] (2,6.3) -- node[lbl,above]{uncertainty? farm\_context} (4,6.3);
+\draw[arr] (4,7.3) -- node[lbl,above]{conditions around capture} (5,7.3);
+\draw[darr] (5,8.3) -- node[lbl,above]{rows, coverage} (4,8.3);
+\draw[arr] (2,9.3) -- node[lbl,above]{remedy research (web)} (4,9.3);
+\draw[darr] (4,10.3) -- node[lbl,above]{observations, sources} (2,10.3);
+\draw[arr] (2,11.3) -- (2.3,11.3) -- (2.3,12.0) -- (2,12.0);
+\node[lbl,anchor=west] at (2.35,11.65) {visual and environment kept separate};
+\draw[darr] (2,13.0) -- node[lbl,above]{result + display blocks} (1,13.0);
+\draw[arr] (1,14.0) -- (1.3,14.0) -- (1.3,14.7) -- (1,14.7);
+\node[lbl,anchor=west] at (1.35,14.35) {store diagnosis + chunk};
+\draw[arr] (0,15.7) -- node[lbl,above]{GET /diagnoses/id (poll)} (1,15.7);
+\draw[darr] (1,16.7) -- node[lbl,above]{result card} (0,16.7);
+\end{tikzpicture}}

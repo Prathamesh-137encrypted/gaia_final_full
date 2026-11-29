@@ -1,0 +1,27 @@
+\clearpage
+\chapter*{Nomenclature}
+\addcontentsline{toc}{chapter}{Nomenclature}
+\begin{singlespace}
+\setlength{\parskip}{0pt}
+\small
+\begin{longtable}{|P{2.6cm}|P{10.8cm}|}
+\hline
+\textbf{SYMBOL} & \textbf{MEANING}\\\hline\endhead
+$n_w$ & Number of stored readings in window $w$\\\hline
+$S_w$ & Sum of the readings in window $w$ (column \texttt{sum\_value})\\\hline
+$Q_w$ & Sum of the squared readings in window $w$ (column \texttt{sum\_sq})\\\hline
+$\bar{x}$ & Count-weighted mean over several windows, $\bar{x}=\sum_w S_w / \sum_w n_w$\\\hline
+$\sigma$ & Population standard deviation, $\sigma=\sqrt{\sum_w Q_w/\sum_w n_w-\bar{x}^2}$\\\hline
+$r$ & Raw analog reading of the soil probe (0--1023)\\\hline
+$r_{dry}, r_{wet}$ & Calibration readings of the probe in dry and wet conditions (620 and 280 by default)\\\hline
+$\theta$ & Soil moisture in percent, $\theta=\mathrm{clamp}\big((r_{dry}-r)/(r_{dry}-r_{wet})\cdot100,\,0,\,100\big)$\\\hline
+$t_{echo}$ & Echo time of the ultrasonic sensor\\\hline
+$d$ & Obstacle distance, $d=t_{echo}\,v/2$ with $v\approx343$ m/s\\\hline
+$d_{stop}$ & Obstacle stop distance (default 20 cm)\\\hline
+$t, s$ & Throttle and steering inputs of the joystick, each in $[-1,1]$\\\hline
+$L, R$ & Left and right motor PWM values, $L=t+s$, $R=t-s$, normalised and scaled to the PWM cap\\\hline
+$\mathrm{rank}_i(c)$ & Rank of chunk $c$ in result list $i$ (vector or keyword)\\\hline
+$\mathrm{RRF}(c)$ & Reciprocal rank fusion score, $\sum_i 1/(k+\mathrm{rank}_i(c))$ with $k=60$\\\hline
+$\cos(a,b)$ & Cosine similarity of two embedding vectors\\\hline
+\end{longtable}
+\end{singlespace}

@@ -1,0 +1,63 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{pwr/.style={very thick},sig/.style={thick},ser/.style={thick,dashed},pwm/.style={thick,dotted},
+ pn/.style={font=\fontsize{7}{8}\selectfont,inner sep=1pt,fill=white},
+ mod/.style={nohyph,draw,rectangle,rounded corners=1.5pt,align=center,font=\dgfont,fill=white,inner sep=3pt,minimum width=26mm}}
+% ---- Arduino Nano (centre)
+\node[draw,fill=black!6,minimum width=30mm,minimum height=88mm] (nano) at (0,0) {};
+\node[font=\dgfont\bfseries,align=center] at (0,-3.6) {Arduino\\Nano};
+% left side pins (sensors and MOSFET gates)
+\foreach \y/\n in {4.0/D2,2.8/A2,1.9/A3,1.3/A4,0.2/A0,-0.6/D6,-1.8/A1,-2.6/D7} {\node[pn,anchor=west] at (-1.5,\y) {\n}; \coordinate (L\n) at (-1.5,\y);}
+% right side pins (UART, motor driver)
+\foreach \y/\n in {3.6/D11,3.0/D10,1.8/D5,1.2/D4,0.6/D8,0.0/D9,-0.6/D12,-1.2/A5} {\node[pn,anchor=east] at (1.5,\y) {\n}; \coordinate (R\n) at (1.5,\y);}
+% ---- sensors on the left
+\node[mod] (dht) at (-7.4,4.0) {DHT11\\DATA};
+\node[mod] (soil) at (-7.4,2.8) {Soil probe\\AOUT};
+\node[mod] (hc) at (-7.4,1.6) {HC-SR04\\TRIG, ECHO};
+\node[mod] (mq5) at (-7.4,0.2) {MQ-5\\AOUT};
+\node[mod] (mq6) at (-7.4,-1.8) {MQ-6\\AOUT};
+\node[mod,minimum width=14mm] (q1) at (-4.1,-0.8) {Q1};
+\node[mod,minimum width=14mm] (q2) at (-4.1,-2.8) {Q2};
+\draw[sig] (LD2) -- (dht.east);
+\draw[sig] (LA2) -- (soil.east);
+\draw[sig] (LA3) -- (LA3 -| hc.east);
+\draw[sig] (LA4) -- (LA4 -| hc.east);
+\draw[sig] (LA0) -- (mq5.east);
+\draw[sig] (LA1) -- (mq6.east);
+\draw[sig] (LD6) -- (LD6 -| q1.east);
+\draw[sig] (LD7) -- (LD7 -| q2.east);
+\draw[pwr] (q1.west) -| (mq5.south);
+\draw[pwr] (q2.west) -| (mq6.south);
+% ---- ESP32-CAM (top right)
+\node[mod,minimum width=34mm,minimum height=22mm] (esp) at (9.0,5.8) {\textbf{ESP32-CAM}\\GPIO13 (RX)\\GPIO14 (TX)};
+\node[mod,minimum width=16mm] (div) at (4.6,3.6) {1k / 2k\\divider};
+\draw[ser] (RD11) -- (div.west);
+\draw[ser] (div.east) -| ([xshift=4mm]esp.south west);
+\draw[ser] (RD10) -| ([xshift=9mm]esp.south west);
+\draw[pwr] (esp.east) -- ++(1.6,0) node[pn,right] {5 V, GND};
+% ---- L298N and motors (lower right)
+\node[mod,minimum width=30mm,minimum height=50mm] (l298) at (9.0,0.2) {\textbf{L298N}\\ENA IN1 IN2\\ENB IN3 IN4};
+\draw[pwm] (RD5) -- (RD5 -| l298.west);
+\draw[sig] (RD4) -- (RD4 -| l298.west);
+\draw[sig] (RD8) -- (RD8 -| l298.west);
+\draw[pwm] (RD9) -- (RD9 -| l298.west);
+\draw[sig] (RD12) -- (RD12 -| l298.west);
+\draw[sig] (RA5) -- (RA5 -| l298.west);
+\node[mod,minimum width=18mm] (m1) at (13.8,1.0) {BO motor\\left};
+\node[mod,minimum width=18mm] (m2) at (13.8,-1.2) {BO motor\\right};
+\draw[pwr] (l298.east |- m1.west) -- (m1.west);
+\draw[pwr] (l298.east |- m2.west) -- (m2.west);
+% ---- power
+\node[mod] (bat) at (-4.6,-6.4) {Logic battery\\+ 5 V regulator};
+\node[mod] (mbat) at (7.6,-6.4) {Motor battery\\(own supply)};
+\draw[pwr] (bat.east) -- node[pn,above,pos=0.3]{5 V} (0,-6.4) -- (nano.south);
+\draw[pwr] (-2.4,-6.4) -- (-2.4,-0.8) -- (q1.east);
+\draw[pwr] (-2.4,-2.8) -- (q2.east);
+\draw[pwr] (mbat.north) -- (mbat.north |- l298.south);
+\node[pn,right] at (7.65,-3.9) {VMS};
+\draw[pwr] (-9.5,-7.7) -- node[pn,below]{common ground: Nano, ESP32, L298N, both batteries} (15.0,-7.7);
+% ---- legend
+\draw[pwr] (-9.4,-9.4) -- (-8.0,-9.4); \node[font=\dgfont,anchor=west] at (-7.9,-9.4) {power};
+\draw[sig] (-5.8,-9.4) -- (-4.4,-9.4); \node[font=\dgfont,anchor=west] at (-4.3,-9.4) {signal};
+\draw[ser] (-2.4,-9.4) -- (-1.0,-9.4); \node[font=\dgfont,anchor=west] at (-0.9,-9.4) {UART};
+\draw[pwm] (1.1,-9.4) -- (2.5,-9.4); \node[font=\dgfont,anchor=west] at (2.6,-9.4) {PWM speed};
+\end{tikzpicture}}

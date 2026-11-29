@@ -1,0 +1,19 @@
+\scaledtikz{\begin{tikzpicture}[x=2.7cm,y=-0.74cm]
+\foreach \i/\n in {0/Nano,1/ESP32-CAM,2/Backend,3/Database,4/Scheduler} {
+  \node[box,minimum width=22mm] at (\i,0) {\n};
+  \draw[dashed] (\i,0.55) -- (\i,15.4);
+}
+\draw[arr] (0,1.3) -- node[lbl,above]{JSON line, 1 per second (UART)} (1,1.3);
+\draw[arr] (1,2.3) -- node[lbl,above]{POST /api/telemetry + X-Device-Key} (2,2.3);
+\draw[arr] (2,3.3) -- node[lbl,above]{filter, store raw rows} (3,3.3);
+\draw[arr] (2,4.3) -- node[lbl,above]{heartbeat, session, dirty window} (3,4.3);
+\draw[darr] (2,5.3) -- node[lbl,above]{\{ok, stored, mq5, mq6, soil\}} (1,5.3);
+\draw[arr] (1,6.3) -- node[lbl,above]{MQ5=1 / MQ6=0 if state differs} (0,6.3);
+\draw[arr] (4,8.0) -- node[lbl,above]{every 60 s: close windows} (3,8.0);
+\draw[arr] (4,9.0) -- node[lbl,above]{coverage buckets, anomalies} (3,9.0);
+\draw[arr] (4,10.0) -- node[lbl,above]{idle 10 min: close session, chunk} (3,10.0);
+\draw[arr] (4,11.0) -- node[lbl,above]{daily chunk (local 00:05)} (3,11.0);
+\draw[arr] (4,12.0) -- node[lbl,above]{embed pending chunks} (2,12.0);
+\draw[darr] (2,13.0) -- node[lbl,above]{768-d vectors} (4,13.0);
+\draw[arr] (4,14.0) -- node[lbl,above]{store vectors} (3,14.0);
+\end{tikzpicture}}

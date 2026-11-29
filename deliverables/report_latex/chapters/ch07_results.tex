@@ -1,0 +1,133 @@
+﻿\chapter{Results and Discussion}\label{ch:results}
+
+This chapter presents what was delivered, shows the application and the rover (with places for the photographs and screenshots to be added), describes through scenarios how the system helps a farmer, compares it with earlier work and discusses the design decisions and the limits of the evidence.
+
+\section{Implementation Results}
+
+Table~\ref{tab:c7-delivered} summarises the deliverables. The sizes were measured by counting lines and files in the project and the endpoints by counting route declarations; the tests are those reported in Chapter~\ref{ch:testing}.
+
+\begin{table}[H]
+\centering
+\caption{What was delivered, by component.}
+\label{tab:c7-delivered}
+\small
+\begin{tabular}{|P{2.6cm}|P{7.4cm}|P{2.6cm}|}
+\hline
+\textbf{Component} & \textbf{Delivered} & \textbf{Tests}\\\hline
+Firmware & Nano sketch (sensors, gas-sensor switching, motor drive, obstacle stop, failsafe) and ESP32-CAM sketch (camera, telemetry, preview, capture, control server, switch reconciliation); based on sketches tested on the hardware & hardware tests pending\\\hline
+Backend & 46 endpoints; 18 database tables and 5 agent views; ingestion, windows, coverage, sessions, five kinds of chunk, embedding queue; authentication and admin; agents gateway; about 3,800 lines in the application package and 375 in scripts & 125 passed\\\hline
+Agents & 2 agents; 12 typed tools; planner; router with local and cloud models; translation with 5 adapters; deterministic templates in 5 languages; display and guardrails; about 5,300 lines & 255 passed\\\hline
+Application & 54 Dart files (about 15,000 lines including generated localization code); sign-up and sign-in, admin panel, four tabs, profile, charts, joystick and obstacle alerts, five languages & 137 passed\\\hline
+Integration & agents' provider against the backend's views; real HTTP servers end to end & 18 and 28 checks passed\\\hline
+\end{tabular}
+\end{table}
+
+\section{Application Screens}
+
+The following figures are the places for the screenshots of the running application. The file names are given under each slot so that the images can be dropped into the \texttt{figures} folder.
+
+\begin{figure}[H]
+\centering
+\imgslot[75mm]{app_home.png}{0.30}{Home tab: sensor tiles and today's note}\hfill\imgslot[75mm]{app_ask.png}{0.30}{Ask tab: a display-block answer with a chart}\hfill\imgslot[75mm]{app_diagnose_result.png}{0.30}{Diagnose tab: result card}
+\caption{Main screens of the application (to be added).}
+\label{fig:c7-screens-main}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\imgslot[75mm]{app_rover.png}{0.30}{Rover tab: preview and switches}\hfill\imgslot[75mm]{app_obstacle.png}{0.30}{Obstacle banner and distance chip}\hfill\imgslot[75mm]{app_ask_details.png}{0.30}{Details sheet}
+\caption{Rover control and the Details view (to be added).}
+\label{fig:c7-screens-rover}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\imgslot[75mm]{app_signup_language.png}{0.30}{Sign-up with language picker}\hfill\imgslot[75mm]{app_admin_requests.png}{0.30}{Admin: pending requests}\hfill\imgslot[75mm]{app_hindi.png}{0.30}{The same screen in Hindi}
+\caption{Accounts, administration and languages (to be added).}
+\label{fig:c7-screens-accounts}
+\end{figure}
+
+\section{The Rover}
+
+\begin{figure}[H]
+\centering
+\imgslot[60mm]{rover_front.jpg}{0.45}{Rover, front view}\hfill\imgslot[60mm]{rover_field.jpg}{0.45}{Rover in the field during a trial}
+\caption{The rover (photographs to be added).}
+\label{fig:c7-rover-photos}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\imgslot[55mm]{rover_driving.jpg}{0.45}{Rover being driven from the application}\hfill\imgslot[55mm]{rover_sensors.jpg}{0.45}{Close-up of the sensors and the soil probe}
+\caption{Driving and sensing (photographs to be added).}
+\label{fig:c7-rover-photos2}
+\end{figure}
+
+\section{How the System Presents Results: Worked Illustrations}
+
+The three illustrations below show the \emph{form} in which results appear. They are constructed from the design and the worked example of Section~\ref{sec:c4-data}; they are not recordings of field use.
+
+\subsection{An Exact Statistic}
+For ``What was the average humidity from 07:00 to 07:10?'' the tool returns $n=400$, mean 65.8\,\%, minimum 63.0\,\% and maximum 71.0\,\% with the basis \emph{windows (weighted)}. The headline reads ``Humidity averaged 65.8\,\%'', the notes give ``Range 63--71\,\%'' and ``400 readings, connection gap 07:05--07:08'', and a line chart with the minimum--maximum band is attached.
+The Details view shows the call, the arguments, the number of windows and the basis. Because the numbers come from templates, the same sentences appear in Marathi or Tamil with the same digits.
+
+\subsection{A Coverage Explanation}
+For ``Why is there no soil data this morning?'' the coverage tool returns \emph{off} for the buckets before 07:06 and \emph{recorded} afterwards. The note says ``Soil probe switched off until 07:06'' and the strip chart colours the first buckets grey and the later ones green. The assistant does not call the missing values zero and does not call a sensor ``off'' merely because values are missing.
+
+\subsection{A Diagnosis with Context}
+A photograph of a leaf with brown rings returns a card with the plant, the status \emph{unhealthy}, a confidence meter labelled as a rough indicator, up to three evidence points (for example concentric brown lesions) and, in a separate block, the humidity and temperature around the time of the photograph with the note that these are context and not proof of cause.
+
+\section{How GAIA Helps the Farmer}
+
+Table~\ref{tab:c7-benefit} maps everyday situations to what the farmer does and which part of GAIA responds.
+
+\begin{table}[H]
+\centering
+\caption{Situations, farmer actions and the system's response.}
+\label{tab:c7-benefit}
+\small
+\begin{tabular}{|P{2.9cm}|P{3.9cm}|P{5.8cm}|}
+\hline
+\textbf{Situation} & \textbf{Farmer does} & \textbf{GAIA provides}\\\hline
+Daily check & Opens Home & Latest temperature, humidity and soil moisture with band labels and trends; one note, for example soil dry\\\hline
+Irrigation decision & Asks ``Is the soil dry?'' & Exact soil-moisture statistics with the number of readings; a statement of whether the probe was in use\\\hline
+Suspicious leaf & Photographs the leaf & Possibility-phrased assessment with evidence, rough confidence, and the field conditions kept separate\\\hline
+Gas or biogas safety & Switches MQ-5 or MQ-6 on during a check & Relative gas index with a warm-up indicator and an event note if the index jumps; never ppm\\\hline
+Government schemes & Asks about a subsidy or insurance & Official-source results with dates and a reminder to confirm eligibility and amounts\\\hline
+Weather and supplies & Asks about rain or where to buy inputs & Forecast for the farm and nearby shops with distances\\\hline
+Language & Chooses Marathi, Hindi, Tamil or Kannada at sign-up & Interface and answers in that language; numbers unchanged by translation\\\hline
+Low literacy or little time & Looks at charts and chips & Colour-coded charts and short notes; no tables to read\\\hline
+Battery & Switches gas sensors off & Gas sensors unpowered; the assistant explains the resulting gaps instead of guessing\\\hline
+Trust & Taps Details & Tool trace, sources with dates, model used and whether a fallback ran\\\hline
+Field movement & Drives the rover with the joystick & Live preview, obstacle banner and automatic stop; the rover stops if the phone goes quiet\\\hline
+Joining the system & Requests an account & Admin-approved sign-up so only known farmers join; no payment for an SMS service\\\hline
+\end{tabular}
+\end{table}
+
+\section{Comparison with the Earlier Prototype and Existing Applications}
+
+The earlier prototype built in the first half of the project used two fixed pipelines, a cloud model for chat and diagnosis, one farm and one user. Its own evaluation on ten questions with a locally served model gave perfect planner, numeric-recall and citation scores after three pipeline fixes, and a single end-to-end diagnosis with local models completed in under two minutes;
+these are results of that prototype and are not claims about the present system. The present system differs qualitatively: tools are chosen by agents and can be combined, models run locally first, farm data never goes to a cloud model, several farmers have separate accounts, the answers are available in five languages and the interface is much smaller.
+Compared with consumer diagnosis applications \cite{plantix}, GAIA does not wait for the farmer to notice a problem and puts the field's own data next to a diagnosis; unlike them, it has not been tested on a large set of images. Compared with research assistants for agriculture \cite{yang2024shizishangpt}, it adds live data from the farmer's field and explanations for gaps in that data.
+
+\section{Discussion of Design Decisions}
+
+\textbf{Numbers from code.} The decision that no model ever computes a figure was the most valuable one. It removed a whole class of errors that had been observed in an earlier engine prototype and made the numerical behaviour testable, so that the weighted mean over windows can be checked against a hand calculation.
+\textbf{A planner for a small model.} Narrowing the tool groups before the tool loop reflects the experience that a four-billion-parameter model chooses badly among many tools. Whether the planner improves answers with the live model has not been measured and should be tested with a set of questions whose answers are known.
+\textbf{Views instead of tables.} Giving the agents five live views with a read-only role keeps their access narrow and the data fresh. The price is that the farm filter is applied in tool code and not by the database (Section~\ref{sec:c4-security}); a service in front of the database would give stronger isolation.
+\textbf{Admin-approved OTP.} The design costs nothing and adds a human check, which suits a farmers-only prototype; it does not scale and depends on the administrator. \textbf{Direct driving.} Sending joystick commands from the phone straight to the rover keeps latency low and independent of the backend, at the price of requiring the phone to be on the rover's network.
+\textbf{Local first.} A local model keeps farm data under the team's control and works without a cloud account, but is slower and less capable; the fallback is useful for general questions only because it is forbidden to see farm data.
+
+\section{Limitations and Threats to Validity}
+
+\begin{itemize}
+\item \textbf{No field trial and no live-model measurements.} All numbers in this report are from tests, simulations and the worked examples; none is a measurement of the system in the field, and no latency or accuracy figure is claimed for the live models.
+\item \textbf{Sensor quality.} The DHT11 is coarse, the gas sensors are uncalibrated relative indices, and the soil reading depends on a manual calibration and on the probe being in the soil.
+\item \textbf{Camera.} A 320$\times$240 frame limits what a diagnosis can show; phone photographs are the primary input.
+\item \textbf{Model limits.} A four-billion-parameter model can misidentify crops and diseases and can choose tools poorly; the design contains the damage (possibility phrasing, templates, guardrails) but does not remove it.
+\item \textbf{Languages.} The Hindi, Marathi, Tamil and Kannada texts and the translation quality have not been reviewed by native speakers.
+\item \textbf{Isolation and scale.} Tenant isolation for the agents rests on tool code; the prototype serves a few farmers.
+\item \textbf{Unverified hardware and device behaviour.} The drive firmware and the installable application have not been run on the rover and a phone (Chapter~\ref{ch:testing}).
+\end{itemize}
+
+\input{chapters/ch07_integration}

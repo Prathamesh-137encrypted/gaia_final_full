@@ -1,0 +1,25 @@
+\scaledtikz{\begin{tikzpicture}
+\tikzset{uc/.style={nohyph,draw,ellipse,font=\dgfont,align=center,text width=50mm,inner sep=1pt,minimum height=9mm,fill=white}}
+\def\actor#1#2#3{\draw (#1,#2) circle (0.2);\draw (#1,#2-0.2) -- (#1,#2-0.95);\draw (#1-0.35,#2-0.5) -- (#1+0.35,#2-0.5);\draw (#1,#2-0.95) -- (#1-0.3,#2-1.55);\draw (#1,#2-0.95) -- (#1+0.3,#2-1.55);\node[font=\dgfont\bfseries,align=center] at (#1,#2-2.1) {#3};}
+\draw[rounded corners=3pt] (2.3,1.0) rectangle (10.9,-14.2);
+\node[zlbl] at (6.6,0.8) {GAIA SYSTEM};
+\node[uc] (u1) at (6.6,0) {Sign up (admin-approved OTP) and sign in};
+\node[uc] (u2) at (6.6,-1.25) {Choose language and theme};
+\node[uc] (u3) at (6.6,-2.5) {View sensor tiles and charts};
+\node[uc] (u4) at (6.6,-3.75) {Ask the assistant (farm, web, policy, weather, shops)};
+\node[uc] (u5) at (6.6,-5.0) {Diagnose a crop photograph};
+\node[uc] (u6) at (6.6,-6.25) {Drive the rover, live video, obstacle alert};
+\node[uc] (u7) at (6.6,-7.5) {Switch soil probe, MQ5, MQ6 on or off};
+\node[uc] (u8) at (6.6,-8.75) {Add farm notes};
+\node[uc] (u9) at (6.6,-10.0) {Approve request and send OTP};
+\node[uc] (u10) at (6.6,-11.25) {Manage users, register rovers};
+\node[uc] (u11) at (6.6,-12.5) {Send telemetry and camera frames};
+\actor{0.6}{-3.4}{Farmer}
+\actor{0.6}{-10.4}{Admin}
+\actor{12.6}{-12.0}{Rover}
+\actor{12.6}{-4.2}{Models, web\\and services}
+\foreach \u in {u1,u2,u3,u4,u5,u6,u7,u8} {\draw (0.9,-4.2) -- (\u.west);}
+\draw (0.9,-11.2) -- (u9.west); \draw (0.9,-11.2) -- (u10.west); \draw (0.9,-11.2) -- (u1.west);
+\draw (12.3,-12.8) -- (u11.east); \draw (12.3,-12.8) -- (u6.east);
+\draw (12.3,-5.0) -- (u4.east); \draw (12.3,-5.0) -- (u5.east);
+\end{tikzpicture}}

@@ -11,23 +11,30 @@ the L298N driver so that motor current spikes cannot reset the controllers. All 
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_hwblock}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_hwblock}
 \caption{Hardware block diagram of the rover.}
 \label{fig:c4-hardware-block}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[60mm]{rover_front.jpg}{0.45}{Front view of the assembled rover}\hspace{4mm}\imgslot[60mm]{rover_top.jpg}{0.45}{Top view showing the electronics}
-\caption{The assembled rover (photographs to be added).}
+\imgslot[55mm]{rover_powered_3q.jpg}{0.46}{Powered-on 3/4 view with controller and sensor LEDs lit}\hspace{4mm}\imgslot[55mm]{rover_front.jpg}{0.46}{Front view showing HC-SR04 bracket and ESP32-CAM lens}
+\caption{The assembled GAIA rover: powered bench view (left) and front profile (right).}
 \label{fig:c4-rover-photos}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[50mm]{rover_side_overview.jpg}{0.46}{Wide side-angle chassis profile}\hspace{4mm}\imgslot[50mm]{rover_front_wide.jpg}{0.46}{Front-wide dual-wheel alignment}
+\caption{Wide-angle views of the assembled chassis, breadboard decks and dual-wheel stance.}
+\label{fig:c4-rover-views}
 \end{figure}
 
 \subsection{Components Used}
 
 Table~\ref{tab:c4-components} summarises each component. The following subsections describe them one by one.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Components of the rover.}
 \label{tab:c4-components}
@@ -40,13 +47,13 @@ Arduino Nano & Reads sensors, switches gas sensors, drives motors, stops on obst
 DHT11 & Air temperature and humidity (always on) & one digital pin & slow, low accuracy\\\hline
 MQ-5 & Natural gas, LPG, methane index & analog pin, powered via MOSFET & needs warm-up; relative index\\\hline
 MQ-6 & LPG, butane, propane index & analog pin, powered via MOSFET & needs warm-up; relative index\\\hline
-Soil-moisture probe & Soil moisture & analog pin & needs dry/wet calibration\\\hline
+Soil-moisture probe & Soil moisture & analog pin & 2-prong resistive fork probe with comparator board; needs dry/wet calibration\\\hline
 HC-SR04 & Obstacle distance & trigger and echo pins & 2--400\,cm typical\\\hline
 L298N & Dual H-bridge motor driver & 6 control pins, 2 motor outputs & jumpers removed for PWM\\\hline
-2 BO motors & Left and right drive & motor outputs & geared DC motors\\\hline
+2 BO motors & Left and right drive & motor outputs & yellow geared DC motors + rear caster\\\hline
 P-channel MOSFET stages (2) & Switch the supply of MQ-5 and MQ-6 & gate from Nano & LOW = on; default off at boot\\\hline
 1k / 2k divider & Level matching of the Nano TX line to the ESP32 & resistors & 5\,V to about 3.3\,V\\\hline
-Batteries, regulator & Logic and motor power & -- & \placeholder{types, capacities}\\\hline
+Batteries, regulator & Logic and motor power & -- & 4$\times$18650 Li-ion (dual 2S holders), LM2596S 5\,V buck, rocker switch\\\hline
 \end{tabular}
 \end{table}
 
@@ -98,7 +105,7 @@ logical switch is controlled from the application and saves battery. DHT11 is al
 type of probe a higher raw value means drier soil. \textbf{Calibration.} The backend converts the raw value to a percentage with a per-device calibration:
 $\theta=\mathrm{clamp}\big((r_{dry}-r)/(r_{dry}-r_{wet})\cdot100,\,0,\,100\big)$ with $r_{dry}=620$ and $r_{wet}=280$ by default (for example, a raw value of 450 gives 50\,\%). Both the raw value and
 the percentage are stored. \textbf{Logic of ``on''.} A reading is meaningful only when the probe is in the soil. In this version the farmer switches the soil sensor \emph{on} in the application when
-the probe is down in the soil; the backend then stores soil readings, and discards them otherwise. A servo arm that lowers the probe automatically is planned for a later iteration. \placeholder{state the probe model and type}
+the probe is down in the soil; the backend then stores soil readings, and discards them otherwise. A servo arm that lowers the probe automatically is planned for a later iteration. The assembled rover mounts a 2-prong resistive analog soil-moisture fork probe paired with an LM393-style signal board at the rear of the chassis deck.
 
 \subsection{HC-SR04 Ultrasonic Distance Sensor}
 
@@ -117,7 +124,7 @@ The motors are two battery-operated (BO) geared DC motors, one per side; steerin
 
 \subsection{Pin Mapping}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Pin mapping of the Arduino Nano and the ESP32-CAM. Motor-driver pins are assumed from the firmware and must be confirmed against the actual wiring.}
 \label{tab:c4-pinmap}
@@ -135,10 +142,10 @@ Nano D6 & MQ-5 MOSFET gate & out & LOW = on\\\hline
 Nano D7 & MQ-6 MOSFET gate & out & LOW = on\\\hline
 Nano D10 & ESP32 GPIO14 (TX) & in & software serial RX, 9600 baud\\\hline
 Nano D11 & ESP32 GPIO13 (RX) via divider & out & software serial TX\\\hline
-Nano D5 & L298N ENA & out (PWM) & left speed \placeholder{confirm}\\\hline
-Nano D4, D8 & L298N IN1, IN2 & out & left direction \placeholder{confirm}\\\hline
-Nano D9 & L298N ENB & out (PWM) & right speed \placeholder{confirm}\\\hline
-Nano D12, A5 & L298N IN3, IN4 & out & right direction \placeholder{confirm}\\\hline
+Nano D5 & L298N ENA & out (PWM) & left motor PWM (\texttt{MOTOR\_ENA})\\\hline
+Nano D4, D8 & L298N IN1, IN2 & out & left motor direction (\texttt{IN1/IN2})\\\hline
+Nano D9 & L298N ENB & out (PWM) & right motor PWM (\texttt{MOTOR\_ENB})\\\hline
+Nano D12, A5 & L298N IN3, IN4 & out & right motor direction (\texttt{IN3/IN4})\\\hline
 ESP32 GPIO13 & Nano D11 via 1k/2k divider & in & UART1 RX\\\hline
 ESP32 GPIO14 & Nano D10 & out & UART1 TX (3.3\,V is read as high by the ATmega328P)\\\hline
 ESP32 camera pins & OV-type camera & -- & fixed by the AI-Thinker board\\\hline
@@ -154,24 +161,42 @@ powered only when the gates are pulled low.
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_circuit}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_circuit}
 \caption{Circuit and wiring diagram of the rover.}
 \label{fig:c4-circuit}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[60mm]{rover_wiring.jpg}{0.6}{Photograph of the actual wiring (Nano, ESP32-CAM, L298N, MOSFET stages)}
-\caption{Wiring of the assembled rover (photograph to be added).}
+\imgslot[55mm]{rover_wiring.jpg}{0.46}{Breadboard wiring harnesses and signal routing}\hspace{4mm}\imgslot[55mm]{rover_nano.jpg}{0.46}{Arduino Nano mounted on central breadboard (LEDs lit)}
+\caption{Physical breadboard wiring and Arduino Nano integration.}
 \label{fig:c4-wiring-photo}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[55mm]{rover_top.jpg}{0.31}{Top-down full rover deck}\hfill\imgslot[55mm]{rover_esp32_cam.jpg}{0.31}{ESP32-CAM forward optical mount}\hfill\imgslot[55mm]{rover_buck_switch.jpg}{0.31}{LM2596S buck converter \& rocker switch}
+\caption{Portrait hardware views: full top-down deck, ESP32-CAM lens mount and LM2596S logic power switch.}
+\label{fig:c4-sensors-cam}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[48mm]{rover_ultrasonic.jpg}{0.31}{HC-SR04 in front blue bracket}\hfill\imgslot[48mm]{rover_mq_gas.jpg}{0.31}{MQ-5/MQ-6 gas sensors on breadboard}\hfill\imgslot[48mm]{rover_dht11.jpg}{0.31}{DHT11 temperature/humidity module}
+\caption{Front ultrasonic distance bracket, MOSFET-switched gas stages and DHT11 temperature/humidity sensor.}
+\label{fig:c4-sensors-env}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[52mm]{rover_soil_probe.jpg}{0.24}{Rear 2-prong soil probe}\hfill\imgslot[52mm]{rover_mosfet_side.jpg}{0.24}{Integrated active side profile}\hfill\imgslot[52mm]{rover_battery_underside.jpg}{0.24}{Underside 4$\times$18650 pack \& caster}\hfill\imgslot[52mm]{rover_l298n.jpg}{0.18}{L298N H-bridge}
+\caption{Soil probe, active side assembly, underside 4$\times$18650 power holders and powered L298N driver.}
+\label{fig:c4-power-drive}
 \end{figure}
 
 \subsection{Power Design}
 
-Two supplies are used. The \emph{logic supply} (battery and 5\,V regulator \placeholder{type, capacity}) powers the Nano, the ESP32-CAM and, through the MOSFETs, the gas sensors. The \emph{motor supply}
-(its own battery \placeholder{type, capacity}) powers only the L298N. Separating them prevents the voltage dips caused by starting motors from resetting the controllers, and the common ground gives
-all signals a shared reference. Motor current also adds electrical noise to the analog sensors, so soil and gas values read while driving can be noisy; the application shows them best when the rover is parked.
-Power saving comes from switching: the gas sensors, the highest consumers, are off unless the farmer needs them.
+Two power paths feed the rover from four 18650 cylindrical Li-ion cells housed in dual two-cell (2S) holders beneath the chassis (Figure~\ref{fig:c4-power-drive}). The \emph{logic rail} steps battery voltage down through an LM2596S 5\,V DC--DC buck regulator gated by a latching rocker switch, powering the Arduino Nano, the ESP32-CAM and (via the P-channel MOSFET stages) the heaters of MQ-5 and MQ-6. The \emph{motor rail} supplies the L298N H-bridge driver with a common ground shared across controllers and supplies. Separating logic regulation from motor draw prevents brown-outs on the ESP32-CAM Wi-Fi radio and ATmega328P during motor start-up. Power saving comes from MOSFET switching so gas-sensor heaters stay off until needed.
 
 \subsection{Safety Design for Driving}
 
@@ -181,4 +206,4 @@ The motor speed is capped at 230 of 255 and ramps up in steps so that the wheels
 
 \subsection{Mechanical Design}
 
-\placeholderblock{Describe the chassis (material, dimensions), the wheels and caster arrangement, how the electronics and sensors are mounted, the position of the soil probe and the camera, and the approximate mass of the rover.}
+The chassis is built on a rectangular slotted wood-composite 2WD platform carrying two yellow-wheel BO geared DC motors at the mid/rear axle and a rear white omni-directional caster wheel for stability (Figures~\ref{fig:c4-rover-views} and~\ref{fig:c4-power-drive}). Two half-size solderless breadboards mounted on the top deck hold the Arduino Nano, AI-Thinker ESP32-CAM, DHT11, MQ-5/MQ-6 gas modules and LM2596S regulator, with the L298N H-bridge fastened adjacent to the motor leads. The HC-SR04 ultrasonic sensor sits in a molded blue bracket at the leading edge next to the forward-facing ESP32-CAM lens, while the 2-prong soil probe extends downward from the rear edge for stationary sampling. All four 18650 cells mount cleanly underneath the deck in dual 2S holders, keeping the centre of gravity low.

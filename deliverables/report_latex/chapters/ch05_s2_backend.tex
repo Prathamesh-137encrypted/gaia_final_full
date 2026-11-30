@@ -1,29 +1,29 @@
 \section{Backend Implementation}\label{sec:c5-backend}
 
-The backend is a FastAPI application written in Python (about 3,800 lines in the application package and 375 lines of scripts, with about 2,200 lines of tests). It uses SQLAlchemy 2 with the psycopg 3 driver and the pgvector adapter, Pydantic for validation, PyJWT for tokens
+The backend is a FastAPI application written in Python (3,745 lines across 38 files in \texttt{app/} and 325 lines across 4 scripts, exposing 46 URL paths / 50 HTTP method-endpoints). It uses SQLAlchemy 2 with the psycopg 3 driver, pgvector, Alembic, Pydantic, PyJWT
 and argon2-cffi for password hashing. It owns the database and is the only part that writes to it.
 
 \subsection{Project Structure}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Modules of the backend.}
 \label{tab:c5-backend-modules}
 \small
-\begin{tabular}{|P{3.6cm}|P{9.0cm}|}
+\begin{tabular}{|P{4.7cm}|P{7.9cm}|}
 \hline
 \textbf{Module} & \textbf{Responsibility}\\\hline
 \texttt{app/main.py} & application factory, startup tasks, background loop\\\hline
 \texttt{app/config.py} & typed settings read from environment variables\\\hline
-\texttt{app/db/} & ORM models, session handling, idempotent initialisation, SQL of the five views\\\hline
+\texttt{app/db/} & ORM models, Alembic migrations (\texttt{0001\_baseline\_schema.py}), \texttt{views.sql}, \texttt{rls.sql}\\\hline
 \texttt{app/api/auth.py}, \texttt{me.py}, \texttt{admin.py} & sign-up, OTP, login, refresh, reset; profile; admin panel API\\\hline
 \texttt{app/api/device.py} & rover endpoints: telemetry, camera low, command, high\\\hline
-\texttt{app/api/home.py}, \texttt{rover.py} & home tiles and sensor series; rover status, switches, preview, capture\\\hline
+\texttt{app/api/home.py}, \texttt{rover.py} & home tiles and series; status, switches, preview, capture, authenticated LAN proxy\\\hline
 \texttt{app/api/chat.py}, \texttt{diagnoses.py}, \texttt{notes.py} & chat with streaming; diagnosis jobs; farm notes\\\hline
 \texttt{app/api/system.py} & health, merged capabilities, embedding endpoints\\\hline
 \texttt{app/ingestion/} & frame processing, window aggregation, coverage, queries\\\hline
 \texttt{app/knowledge/} & chunk builders, embedding client, chunk store\\\hline
-\texttt{app/gateway/agents.py} & client to the agent service, response validation, SSE relay\\\hline
+\code{app/gateway/agents.py} & client to the agent service, response validation, SSE relay\\\hline
 \texttt{app/scheduler.py} & the periodic maintenance loop\\\hline
 \texttt{app/core/} & security helpers, rate limiter, sensor registry, time utilities\\\hline
 \texttt{scripts/} & database initialisation, development seeding, rover simulator, helper scripts\\\hline
@@ -35,10 +35,9 @@ and argon2-cffi for password hashing. It owns the database and is the only part 
 All configuration is read from environment variables (Appendix~E lists them). The most important are the database URL, the JWT secret, the administrator credentials, the address and key of the agent service, the embedding model address and prefixes, the warm-up time (120\,s), the session gap (10 minutes),
 the window size (5 minutes) and grace (90\,s), and the raw retention (30 days). A flag selects the \texttt{fake} embedder, which exists only for tests and development seeding and refuses to run in production.
 
-\subsection{Database Initialisation}
+\subsection{Database Initialisation, Alembic and Row-Level Security}
 
-The script \texttt{init\_db} is idempotent. It creates the extensions (\texttt{vector}, \texttt{pg\_trgm}), the tables and indexes (including the HNSW index on the embedding and the GIN index on the text-search column), applies a list of small upgrades, creates the five \texttt{agent\_*} views and provisions the read-only role from a SQL script,
-with the password taken from the environment. No migration framework is used. In a non-production environment the application also creates the schema at start-up.
+Schema lifecycle is governed by \textbf{Alembic} (\texttt{alembic.ini}, \texttt{app/}\allowbreak\texttt{db/}\allowbreak\texttt{migrations/}\allowbreak\texttt{0001\_baseline\_schema.py}), which manages all 18 core tables, the HNSW vector index, GIN text-search index, PostgreSQL extensions (\texttt{vector}, \texttt{pg\_trgm}), five live agent views (\texttt{views.sql}) and PostgreSQL Row-Level Security policies (\texttt{rls.sql}). \texttt{scripts/init\_db.py} remains idempotent for provisioning the \texttt{NOBYPASSRLS} read-only role (\texttt{gaia\_agent\_reader}) using the environment password, while in non-production modes the FastAPI startup ensures the schema exists.
 
 \subsection{Frame Processing}
 
@@ -85,14 +84,13 @@ The login endpoint decides between username and phone by shape, applies a rate l
 
 \subsection{Agents Gateway}
 
-The gateway client sends requests with the service key and a timeout of up to 240 seconds. For chat it builds the trusted context (farm identifier, language and farm profile) and the history, which consists of the last twelve messages (six turns) using the English texts where they exist. Responses from the agents are validated against the expected structure before use. The streaming endpoint relays the stage events to the phone, waits for the final event,
+The gateway client sends requests with \texttt{X-GAIA-Service-Token}, \texttt{X-Request-Id} correlation headers and a timeout of up to 240 seconds. For chat it builds the trusted context (farm identifier, language and farm profile) and the history, which consists of the last twelve messages (six turns) using the English texts where they exist. Responses from the agents are validated against the expected structure before use. The streaming endpoint relays the stage events to the phone, waits for the final event,
 stores the conversation in its own database session (so that the stream does not depend on the request's session) and then sends the final event with the stored identifiers. Only answers with status \texttt{ok} or \texttt{partial} are stored as assistant messages; \texttt{unavailable} and \texttt{error} responses are returned (with HTTP 200) but are not persisted, while the farmer's own message always is.
 If the agents cannot be reached, the gateway returns an \texttt{unavailable} response with a reason; it never invents an answer.
 
-\subsection{Diagnoses and Notes}
+\subsection{Diagnoses, Idempotency and Notes}
 
-A diagnosis request stores the image and a record in state \texttt{processing}, returns \texttt{202} with the identifier and runs the call to Agent B as a background task. When the result arrives, it is stored with the diagnosis, a diagnosis chunk is written and the status becomes \texttt{completed} or \texttt{failed}. Jobs left in \texttt{processing} by a restart are marked failed and never resubmitted,
-so a restart cannot start a duplicate, expensive image analysis. A note is translated to English through the agents' translation endpoint when the farmer's language is not English; if translation is unavailable the original is stored and used.
+A diagnosis request supports optional \texttt{Idempotency-Key} headers backed by a partial unique index on \texttt{(user\_id, farm\_id, idempotency\_key)}, preventing accidental duplicate submissions on mobile retries. The route stores the uploaded image and a record in state \texttt{processing}, returns \texttt{202} with the identifier and executes the Agent B call asynchronously. When the result arrives, it is saved alongside a deterministic diagnosis chunk and the status becomes \texttt{completed} or \texttt{failed}. Jobs left in \texttt{processing} by a server restart are marked failed and never resubmitted, preventing duplicate GPU inference. A note is translated to English through the agents' translation endpoint when the farmer's language is not English; if translation is unavailable the original is stored and used.
 
 \subsection{Seeding and the Rover Simulator}
 

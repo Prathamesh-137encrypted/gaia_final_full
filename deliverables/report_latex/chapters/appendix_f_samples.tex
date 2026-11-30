@@ -15,14 +15,17 @@ POST /api/telemetry          X-Device-Key: <device key>
 -> {"ok":true,"stored":2,"mq5":0,"mq6":1,"soil":0}
 \end{lstlisting}
 
-\section*{F.2 Rover Control Requests}
+\section*{F.2 Proxied Rover Control Requests (Phone to Backend to ESP32)}
 
 \begin{lstlisting}
-POST http://<rover-ip>:82/api/drive      X-Control-Key: <control key>
-{"throttle":0.8,"steer":-0.3}            -> {"ok":true,"left":184,"right":230}
+Phone -> POST http://<LAN_IP>:8000/api/v1/rover/drive    Authorization: Bearer <JWT>
+{"throttle":0.8,"steer":-0.3}
+  -> Backend validates RFC1918 device.last_ip and forwards with X-Control-Key:
+POST http://<rover-ip>:82/api/drive         -> {"ok":true,"left":184,"right":230}
 
-GET  http://<rover-ip>:82/api/state
--> {"distance_cm":84.0,"obstacle":false,"driving":false,"left":0,"right":0,"age_ms":120}
+Phone -> GET http://<LAN_IP>:8000/api/v1/rover/state     Authorization: Bearer <JWT>
+  -> Proxied state:
+     {"distance_cm":84.0,"obstacle":false,"driving":false,"left":0,"right":0,"age_ms":120}
 \end{lstlisting}
 
 \section*{F.3 Window Rows and Chunk Text}

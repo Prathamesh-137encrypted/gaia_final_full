@@ -1,11 +1,14 @@
-﻿"""End-to-end HTTP check: app-style client -> BACKEND (:8000) -> AGENTS (:8010) -> read-only DB views.
+"""End-to-end HTTP check: app-style client -> BACKEND (:8000) -> AGENTS (:8010) -> read-only DB views.
 No local LLM runs on this machine, so chat must report 'unavailable' truthfully instead of inventing an answer."""
 import json
+import os
 import sys
 import time
 import httpx
 
-B, A, KEY = "http://127.0.0.1:8000", "http://127.0.0.1:8010", "integration-test-key"
+B = os.environ.get("GAIA_BACKEND_URL", "http://127.0.0.1:8000")
+A = os.environ.get("GAIA_AGENTS_URL", "http://127.0.0.1:8010")
+KEY = os.environ.get("GAIA_SERVICE_KEY", "integration-test-key")
 res = []
 
 

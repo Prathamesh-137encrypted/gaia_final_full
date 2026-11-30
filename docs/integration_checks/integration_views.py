@@ -1,14 +1,18 @@
-﻿"""Integration check: the AGENTS' real provider (read-only role) against the BACKEND's real views and seeded data.
+"""Integration check: the AGENTS' real provider (read-only role) against the BACKEND's real views and seeded data.
 
 Ground truth is computed independently from the raw sensor_readings table as the superuser.
 """
-import os
-import sys
-import json
 import datetime as dt
+import json
+import os
+from pathlib import Path
+import sys
 
-os.environ["GAIA_FARM_DATABASE_URL"] = "postgresql+psycopg://gaia_agent_reader:gaia_reader_dev@127.0.0.1:54329/gaia_dev"
-sys.path.insert(0, r"E:\GAIA-FInal\agents")
+os.environ.setdefault(
+    "GAIA_FARM_DATABASE_URL",
+    "postgresql+psycopg://gaia_agent_reader:gaia_reader_dev@127.0.0.1:54329/gaia_dev",
+)
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "agents"))
 
 import sqlalchemy as sa
 from gaia_agents.config import Settings
@@ -71,7 +75,7 @@ qvec = [float(x) for x in row[1].strip("[]").split(",")]
 vh = prov.knowledge_vector(farm, qvec, None, None, None, 3, row[2])
 check("vector search through the view ranks the identical chunk first", bool(vh) and str(vh[0]["id"]) == row[0] and vh[0]["score"] > 0.999, f"dim={len(qvec)} top_score={vh[0]['score']:.4f}" if vh else "no hits")
 
-# ---- isolation: reader cannot read base tables or write
+# ---- isolation & RLS: reader cannot read base tables, write, or read without app.current_farm_id
 rd = sa.create_engine(os.environ["GAIA_FARM_DATABASE_URL"])
 with rd.connect() as c:
     for stmt, label in (("select * from users limit 1", "reader cannot read users table"),
@@ -84,6 +88,13 @@ with rd.connect() as c:
         c.execute(sa.text("delete from agent_raw_telemetry_v")); check("reader cannot write through a view", False)
     except Exception as e:  # noqa: BLE001
         c.rollback(); check("reader cannot write through a view", True, type(e).__name__)
+    unset_cnt = c.execute(sa.text("select count(*) from agent_raw_telemetry_v")).scalar()
+    check("reader without app.current_farm_id gets 0 rows (fail closed)", unset_cnt == 0, f"count={unset_cnt}")
+    c.rollback()
+    c.execute(sa.text("select set_config('app.current_farm_id', :f, true)"), {"f": farm})
+    scoped_cnt = c.execute(sa.text("select count(*) from agent_raw_telemetry_v")).scalar()
+    check("reader with app.current_farm_id gets farm rows", scoped_cnt > 0, f"count={scoped_cnt}")
+    c.rollback()
 
 failed = [r for r in results if not r[1]]
 print(f"\n{len(results) - len(failed)}/{len(results)} checks passed")

@@ -1,9 +1,8 @@
 % ============================================================================
 %  GAIA - project poster, ARCH E2 landscape (38 x 26 in = 965.2 x 660.4 mm)
-%  Layout follows the department's reference poster. Everything is placed on a
-%  millimetre grid (origin = lower-left corner of the page).
+%  Layout follows the PCCOE reference poster template on a millimetre grid.
 %  Compile with pdfLaTeX (Overleaf default) TWO times (page-relative drawing).
-%  Images: put the files named below into  figures/  -  until then a dashed slot is shown.
+%  Spotlights Generative AI workflows + real Android APK & rover hardware shots.
 % ============================================================================
 \documentclass[10pt]{article}
 \usepackage[T1]{fontenc}
@@ -11,13 +10,15 @@
 \usepackage[paperwidth=965.2mm,paperheight=660.4mm,margin=0mm]{geometry}
 \usepackage{mathptmx}
 \usepackage[scaled=.92]{helvet}
+\usepackage{courier}
 \renewcommand{\familydefault}{\sfdefault}
 \usepackage{textcomp}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{adjustbox}
+\usepackage{qrcode}
 \usepackage{tikz}
-\usetikzlibrary{calc,arrows.meta}
+\usetikzlibrary{calc,arrows.meta,positioning}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 
@@ -26,19 +27,22 @@
 \definecolor{blue2}{HTML}{1565C0}
 \definecolor{sky}{HTML}{DCEBFA}
 \definecolor{pale}{HTML}{F4F9FE}
-\definecolor{okgreen}{HTML}{2E9E5B}
-\definecolor{amber}{HTML}{F2B01E}
+\definecolor{okgreen}{HTML}{1F7A4D}
+\definecolor{amber}{HTML}{E59A00}
+\definecolor{tealacc}{HTML}{00695C}
+\definecolor{violetacc}{HTML}{4A148C}
+\definecolor{slate}{HTML}{334155}
 
 % ----------------------------- helpers --------------------------------------
 \newcommand{\fsz}[2]{\fontsize{#1}{#2}\selectfont}
 
-% \slot{x}{y}{w}{h}{file}{description}: image fitted into a box, or a dashed placeholder
+% \slot{x}{y}{w}{h}{file}{description}: image fitted cleanly into a framed card
 \newcommand{\slot}[6]{%
   \IfFileExists{figures/#5}{%
     \node[inner sep=0] at (#1+#3/2,#2+#4/2) {\adjustbox{max size={#3mm}{#4mm}}{\includegraphics{figures/#5}}};%
   }{%
     \draw[dashed,line width=0.7mm,navy!55,fill=white,rounded corners=2mm] (#1,#2) rectangle (#1+#3,#2+#4);%
-    \node[align=center,text width={#3mm-6mm},font=\fsz{19}{22},text=navy!70] at (#1+#3/2,#2+#4/2) {Insert image\\[1mm]\textit{#6}};%
+    \node[align=center,text width={#3mm-6mm},font=\fsz{19}{22},text=navy!70] at (#1+#3/2,#2+#4/2) {Missing image\\[1mm]\textit{#6}};%
   }%
 }
 
@@ -46,10 +50,17 @@
 \newcommand{\panel}[8]{%
   \fill[black,opacity=0.12,rounded corners=5mm] (#1+2.5,#2-2.5) rectangle (#1+#3+2.5,#2+#4-2.5);%
   \draw[navy,line width=1.2mm,fill=pale,rounded corners=5mm] (#1,#2) rectangle (#1+#3,#2+#4);%
-  \fill[navy,rounded corners=5mm] (#1,#2+#4-24) rectangle (#1+#3,#2+#4);%
-  \fill[navy] (#1,#2+#4-24) rectangle (#1+#3,#2+#4-12);%
-  \node[anchor=west,text=white,font=\fsz{44}{48}\bfseries] at (#1+9,#2+#4-12) {#5};%
-  \node[anchor=north west,inner sep=0] at (#1+9,#2+#4-30) {\adjustbox{max size={#6mm}{#7mm}}{\parbox{#6mm}{\fsz{27}{33}\selectfont #8}}};%
+  \fill[navy,rounded corners=5mm] (#1,#2+#4-23) rectangle (#1+#3,#2+#4);%
+  \fill[navy] (#1,#2+#4-23) rectangle (#1+#3,#2+#4-11);%
+  \node[anchor=west,text=white,font=\fsz{42}{46}\bfseries] at (#1+9,#2+#4-11.5) {#5};%
+  \node[anchor=north west,inner sep=0] at (#1+9,#2+#4-28) {\adjustbox{max size={#6mm}{#7mm}}{\parbox{#6mm}{\raggedright\fsz{26}{31}\selectfont #8}}};%
+}
+\newcommand{\panelbox}[5]{%
+  \fill[black,opacity=0.12,rounded corners=5mm] (#1+2.5,#2-2.5) rectangle (#1+#3+2.5,#2+#4-2.5);%
+  \draw[navy,line width=1.2mm,fill=pale,rounded corners=5mm] (#1,#2) rectangle (#1+#3,#2+#4);%
+  \fill[navy,rounded corners=5mm] (#1,#2+#4-23) rectangle (#1+#3,#2+#4);%
+  \fill[navy] (#1,#2+#4-23) rectangle (#1+#3,#2+#4-11);%
+  \node[anchor=west,text=white,font=\fsz{42}{46}\bfseries] at (#1+9,#2+#4-11.5) {#5};%
 }
 
 \begin{document}
@@ -57,10 +68,10 @@
 \begin{tikzpicture}[remember picture,overlay,x=1mm,y=1mm,shift={(current page.south west)}]
 
 % ------------------------------ background ----------------------------------
-\fill[sky!40] (0,0) rectangle (965.2,660.4);
+\fill[sky!45] (0,0) rectangle (965.2,660.4);
 
 % -------------------------------- header ------------------------------------
-\shade[left color=navy!90!black,right color=blue2] (0,520) rectangle (965.2,660.4);
+\shade[left color=navy!92!black,right color=blue2] (0,520) rectangle (965.2,660.4);
 \fill[white] (0,520) rectangle (190,660.4);
 \fill[white] (190,520) -- (190,660.4) -- (222,660.4) .. controls (205,600) and (205,560) .. (222,520) -- cycle;
 \IfFileExists{figures/pccoe_logo.png}{%
@@ -69,114 +80,208 @@
   \node[font=\fsz{40}{44}\bfseries,text=navy] at (100,590) {PCCOE};%
 }
 
-\node[inner sep=0,text=white] at (535,590) {%
-  \adjustbox{max size={560mm}{128mm}}{%
-    \parbox{560mm}{\centering
-      {\fsz{50}{56}\bfseries PIMPRI CHINCHWAD COLLEGE OF ENGINEERING, PUNE}\\[3mm]
-      {\fsz{52}{58}\bfseries GAIA: An End-to-End Agentic AI Application for Assisting Farmers to Intelligently Manage Their Farming Work}\\[4mm]
-      {\fsz{31}{36}\selectfont Atharv Harianand Rao \quad|\quad Prathamesh Vikas Jadhav \quad|\quad Kareena Jahangirdar \quad|\quad Harshal Narendra Patil}\\[1.5mm]
-      {\fsz{29}{34}\selectfont PRN No.: 123B1B024 \,|\, 123B1B045 \,|\, 123B1B048 \,|\, 123B1B055}\\[1.5mm]
-      {\fsz{29}{34}\selectfont Group No.: Grp\_Cap\_20 \quad|\quad Project Guide: Dr.\ Sonal Gore}\\[1.5mm]
-      {\fsz{29}{34}\selectfont Department of Computer Science and Engineering (AI \& ML) \quad|\quad Academic Year 2026-27 Sem I}}}};
+\node[inner sep=0,text=white] at (532,590) {%
+  \adjustbox{max size={562mm}{128mm}}{%
+    \parbox{562mm}{\centering
+      {\fsz{48}{54}\bfseries PIMPRI CHINCHWAD COLLEGE OF ENGINEERING, PUNE}\\[2.5mm]
+      {\fsz{50}{56}\bfseries GAIA: An End-to-End Agentic AI Application for Assisting Farmers to Intelligently Manage Their Farming Work}\\[3.5mm]
+      {\fsz{30}{35}\selectfont Atharv Harianand Rao \quad|\quad Prathamesh Vikas Jadhav \quad|\quad Kareena Jahangirdar \quad|\quad Harshal Narendra Patil}\\[1.5mm]
+      {\fsz{28}{33}\selectfont PRN No.: 123B1B024 \,|\, 123B1B045 \,|\, 123B1B048 \,|\, 123B1B055 \quad|\quad Group: Grp\_Cap\_20 \quad|\quad Guide: Dr.\ Sonal Gore}\\[1.5mm]
+      {\fsz{28}{33}\selectfont Department of Computer Science and Engineering (AI \& ML) \quad|\quad Academic Year 2026--27 Sem I}}}};
 
-\fill[white,rounded corners=3mm] (838,540) rectangle (948,650);
-\slot{841}{543}{104}{104}{qr_demo.png}{QR code to the project demo}
-\node[text=white,font=\fsz{22}{26}\bfseries,align=center] at (893,530) {Scan for Project Demo};
+\fill[white,rounded corners=3mm] (840,542) rectangle (946,648);
+\node[inner sep=0] at (893,595) {\qrcode[height=94mm]{https://github.com/atharv666/gaia-final-full}};
+\node[text=white,font=\fsz{22}{25}\bfseries,align=center] at (893,531) {Scan for Repo \& Demo};
 
 % -------------------------------- banner ------------------------------------
 \draw[navy,line width=1mm,fill=sky,rounded corners=6mm] (12,470) rectangle (953.2,508);
-\node[font=\fsz{50}{54}\bfseries,text=navy!90!black] at (482.6,489) {Multidisciplinary Minor (Generative AI) Capstone Project};
+\node[font=\fsz{48}{52}\bfseries,text=navy!90!black] at (482.6,489) {Multidisciplinary Minor (Generative AI) Capstone Project};
 
 % ----------------------------- problem statement ----------------------------
-\panel{12}{352}{380}{108}{Problem Statement}{362}{70}{%
-  Crop-health problems are noticed too late, and today's apps are reactive: the farmer must spot a problem first.
-  They ignore the farm's own sensor data, AI numbers can be wrong, and advice is rarely in the farmer's language.}
-
-% ------------------------ architecture and methodology ----------------------
-\panel{12}{82}{380}{262}{Architecture and Methodology}{362}{1}{}
-\begin{scope}[shift={(12,82)}]
-  \node[font=\fsz{26}{30}\bfseries,text=navy,anchor=west] at (9,226) {System architecture};
-  \foreach \bx/\bt/\bla/\blb in {9/Rover/{ESP32-CAM + Nano}/{5 sensors, motors}, 105/Backend/{FastAPI + PostgreSQL}/{pgvector, embeddings}, 201/Agents/{LangGraph, 12 tools}/{Qwen3-VL (llama.cpp)}, 297/{Android app}/{5 languages}/{charts + Details}} {
-    \draw[navy,line width=0.8mm,fill=white,rounded corners=3mm] (\bx,150) rectangle (\bx+74,216);
-    \node[align=center,text width=70mm,font=\fsz{22}{25}] at (\bx+37,183) {{\fsz{25}{28}\bfseries\textcolor{navy}{\bt}}\\\bla\\\blb};
-  }
-  \foreach \ax in {83,179,275} {
-    \draw[-{Stealth[length=5mm]},line width=1.2mm,navy] (\ax,183) -- (\ax+20,183);
-  }
-  \node[font=\fsz{26}{30}\bfseries,text=navy,anchor=west] at (9,140) {Workflow};
-  \foreach \ci/\ct in {0/Sense,1/Ingest,2/Retrieve,3/Reason,4/Present} {
-    \fill[navy,rounded corners=5mm] (9+\ci*75,102) rectangle (71+\ci*75,128);
-    \node[text=white,font=\fsz{23}{26}\bfseries] at (40+\ci*75,115) {\ct};
-  }
-  \node[font=\fsz{26}{30}\bfseries,text=navy,anchor=west] at (9,92) {Approach};
-  \node[anchor=north west,inner sep=0] at (9,86) {\adjustbox{max size={362mm}{76mm}}{\parbox{362mm}{\fsz{24}{29}\selectfont
-    \textbullet\ Numbers from code: exact SQL windows and templates\\
-    \textbullet\ Agents plan, then call 12 typed tools\\
-    \textbullet\ Local Qwen3-VL first; cloud never sees farm data\\
-    \textbullet\ Admin-approved OTP; joystick with on-board obstacle stop\\
-    \textbullet\ Minimal UI: short notes and charts, detail behind a button}}};
-\end{scope}
-
-% ---------------------------- results and discussion ------------------------
-\panel{404}{228}{549}{232}{Results and Discussion}{531}{1}{}
-\node[font=\fsz{27}{31}\bfseries,text=navy,anchor=west] at (413,423) {Project Outputs};
-% rover photographs (landscape) and application screens (portrait)
-\slot{413}{329}{100}{87}{poster_rover_1.jpg}{Rover photograph}
-\slot{413}{236}{100}{87}{poster_rover_2.jpg}{Rover in the field}
-\foreach \gc/\gf/\gd in {0/poster_app_1.png/{Home tab}, 1/poster_app_2.png/{Ask tab}, 2/poster_app_3.png/{Diagnose tab}} {
-  \pgfmathsetmacro{\sx}{519+\gc*45.5}
-  \slot{\sx}{329}{40}{87}{\gf}{\gd}
+\panel{12}{368}{380}{94}{Problem Statement}{362}{64}{%
+  \begin{itemize}\setlength{\itemsep}{2mm}
+  \item \textbf{Isolated reactive tools:} Image classifiers omit field climate; chatbots hallucinate numbers.
+  \item \textbf{Language \& trust barrier:} Smallholders need Indic support (EN/HI/MR/TA/KN) and auditable sources.
+  \item \textbf{GAIA Solution:} Rover IoT wrapper $\to$ Exact SQL + pgvector RAG $\to$ \textbf{Agent A} (\texttt{Qwen3-VL-4B}) + \textbf{Hybrid Agent B}.
+  \end{itemize}
 }
-\foreach \gc/\gf/\gd in {0/poster_app_4.png/{Rover tab}, 1/poster_app_5.png/{Admin panel}, 2/poster_app_6.png/{Hindi screen}} {
-  \pgfmathsetmacro{\sx}{519+\gc*45.5}
-  \slot{\sx}{236}{40}{87}{\gf}{\gd}
+
+% ------------------------- architecture & methodology -----------------------
+\panelbox{12}{82}{380}{278}{Generative AI Architecture \& Methodology}
+
+% Sub-block A Title: System & Security Fabric (y = 266..332)
+\fill[blue2!12,rounded corners=2.5mm] (20,270) rectangle (384,332);
+\node[anchor=west,font=\fsz{21}{24}\bfseries,text=navy] at (25,323) {1. End-to-End Platform \& Security Flow};
+
+\draw[navy,line width=0.8mm,fill=okgreen!12,rounded corners=2.5mm] (24,276) rectangle (95,314);
+\node[align=center,text width=68mm,font=\fsz{18}{21}] at (59.5,295) {\textbf{IoT Rover Wrapper}\\ESP32-CAM + Nano\\Sensors, Cut, Failsafe};
+
+\draw[navy,line width=0.8mm,fill=white,rounded corners=2.5mm] (111,276) rectangle (196,314);
+\node[align=center,text width=82mm,font=\fsz{18}{21}] at (153.5,295) {\textbf{FastAPI Backend :8000}\\Ingestion, Alembic,\\Auth Proxy (:82)};
+
+\draw[navy,line width=0.8mm,fill=blue2!14,rounded corners=2.5mm] (212,276) rectangle (297,314);
+\node[align=center,text width=82mm,font=\fsz{18}{21}] at (254.5,295) {\textbf{PG + pgvector + RLS}\\768-d EmbeddingGemma\\5 Scoped Views};
+
+\draw[navy,line width=0.8mm,fill=violetacc!10,rounded corners=2.5mm] (311,276) rectangle (380,314);
+\node[align=center,text width=66mm,font=\fsz{18}{21}] at (345.5,295) {\textbf{Flutter APK}\\5 Indic UIs\\Details Sheet};
+
+\draw[-{Stealth[length=4mm]},very thick,navy] (95,297) -- (111,297);
+\draw[-{Stealth[length=4mm]},very thick,navy] (196,297) -- (212,297);
+\draw[{Stealth[length=3.5mm]}-{Stealth[length=3.5mm]},very thick,okgreen] (153.5,276) |- (153.5,272.5) -| (345.5,276);
+
+% Sub-block B: Agent A LangGraph Flow (y = 191..266)
+\draw[navy!75,line width=0.7mm,fill=white,rounded corners=3mm] (20,192) rectangle (384,266);
+\fill[navy,rounded corners=2mm] (22,248) rectangle (382,264);
+\node[anchor=west,font=\fsz{20.5}{23}\bfseries,text=white] at (27,256) {2A. Agent A: LangGraph Grounded Conversational \& Policy RAG};
+
+\node[draw=navy,fill=sky!50,rounded corners=2mm,text width=45mm,minimum height=20mm,align=center,font=\fsz{17}{20}] (agIn) at (47.5,231) {\textbf{Detect + Qwen}\\\textbf{Translate In}};
+\node[draw=navy,fill=sky!70,rounded corners=2mm,text width=45mm,minimum height=20mm,align=center,font=\fsz{17}{20}] (agPlan) at (105,231) {\textbf{Group Planner}\\5 Domains};
+\node[draw=navy,line width=0.8mm,fill=blue2!18,rounded corners=2mm,text width=92mm,minimum height=20mm,align=center,font=\fsz{17}{20}] (agLlm) at (187,231) {\textbf{Qwen3-VL-4B (:11435, -ngl 0)}\\Tool Loop $\le 4$ Rounds};
+\node[draw=okgreen,line width=0.8mm,fill=okgreen!14,rounded corners=2mm,text width=68mm,minimum height=20mm,align=center,font=\fsz{17}{20}] (agGuard) at (281,231) {\textbf{Code Templates +}\\Numeric Guardrails};
+\node[draw=navy,fill=amber!25,rounded corners=2mm,text width=40mm,minimum height=20mm,align=center,font=\fsz{16.5}{19.5}] (agOut) at (356,231) {\textbf{5-Lang}\\SSE UI};
+
+\draw[-{Stealth[length=3.5mm]},thick,navy] (agIn) -- (agPlan);
+\draw[-{Stealth[length=3.5mm]},thick,navy] (agPlan) -- (agLlm);
+\draw[-{Stealth[length=3.5mm]},thick,navy] (agLlm) -- (agGuard);
+\draw[-{Stealth[length=3.5mm]},thick,navy] (agGuard) -- (agOut);
+
+% Tools row beneath Agent A
+\foreach \x/\txt/\col in {
+  57/Exact SQL Stats (RLS)/sky!60,
+  129/768-d Dense + RRF/sky!60,
+  202/.gov.in Policy RAG/amber!22,
+  274/Open-Meteo + Shops/sky!60,
+  346/Gemini (No Farm Data)/violetacc!12
+}{
+  \node[draw=navy!70,fill=\col,rounded corners=1.5mm,text width=65mm,minimum height=12mm,align=center,font=\fsz{16}{18.5}] at (\x,203) {\txt};
 }
-% graph: automated tests passed (measured)
-\node[font=\fsz{27}{31}\bfseries,text=navy,anchor=west] at (660,423) {Graphs};
-\node[font=\fsz{20}{23},text=navy!80,anchor=west] at (660,408) {Automated tests passed};
-\draw[navy!60,line width=0.5mm] (664,262) -- (788,262);
-\foreach \bi/\bv/\bn in {0/125/Backend, 1/255/Agents, 2/137/App} {
-  \pgfmathsetmacro{\bhgt}{\bv/255*118}
-  \fill[blue2!85,rounded corners=1.5mm] (670+\bi*38,262) rectangle (698+\bi*38,262+\bhgt);
-  \node[font=\fsz{22}{25}\bfseries,text=navy] at (684+\bi*38,262+\bhgt+8) {\bv};
-  \node[font=\fsz{18}{21},text=navy] at (684+\bi*38,252) {\bn};
+\draw[-{Stealth[length=3mm]},thick,navy] (agLlm.south) -- (187,210);
+
+% Sub-block C: Hybrid Agent B Vision Pipeline (y = 114..187)
+\draw[tealacc,line width=0.7mm,fill=white,rounded corners=3mm] (20,115) rectangle (384,187);
+\fill[tealacc,rounded corners=2mm] (22,169) rectangle (382,185);
+\node[anchor=west,font=\fsz{20.5}{23}\bfseries,text=white] at (27,177) {2B. Agent B: Two-Stage Hybrid Vision Agronomy (GPU Semaphore)};
+
+\node[draw=tealacc,fill=okgreen!10,rounded corners=2mm,text width=44mm,minimum height=23mm,align=center,font=\fsz{16.5}{19.5}] (hbQ) at (47.5,146) {\textbf{Quality Gate}\\Sharpness / EXIF};
+\node[draw=tealacc,line width=0.8mm,fill=tealacc!14,rounded corners=2mm,text width=74mm,minimum height=23mm,align=center,font=\fsz{16.5}{19.5}] (hbC) at (120,146) {\textbf{Stage 1: ConvNeXt-Tiny}\\169 Classes ($T=1.1943$)\\320px + Crop Masking};
+\node[draw=navy,line width=0.8mm,fill=blue2!15,rounded corners=2mm,text width=80mm,minimum height=23mm,align=center,font=\fsz{16.5}{19.5}] (hbV) at (211,146) {\textbf{Stage 2: Qwen3-VL-2B}\\4-bit QLoRA Adapter\\Visual Observations First};
+\node[draw=amber!80!black,line width=0.8mm,fill=amber!22,rounded corners=2mm,text width=62mm,minimum height=23mm,align=center,font=\fsz{16.5}{19.5}] (hbG) at (295,146) {\textbf{Confusion Gates}\\$p\ge0.70,\ \Delta\ge0.20$\\Else Uncertain};
+\node[draw=okgreen,fill=okgreen!15,rounded corners=2mm,text width=41mm,minimum height=23mm,align=center,font=\fsz{16}{19}] (hbS) at (358,146) {\textbf{Separated}\\6h Context\\+ Research};
+
+\draw[-{Stealth[length=3.5mm]},thick,tealacc] (hbQ) -- (hbC);
+\draw[-{Stealth[length=3.5mm]},thick,tealacc] (hbC) -- (hbV);
+\draw[-{Stealth[length=3.5mm]},thick,navy] (hbV) -- (hbG);
+\draw[-{Stealth[length=3.5mm]},thick,okgreen] (hbG) -- (hbS);
+
+\node[anchor=west,font=\fsz{16.5}{19},text=slate] at (25,122.5) {\textbf{Safe Degradation:} 2.2\,GB commit/VRAM guard $\to$ honest 30\,\% uncertain + retake hints when Qwen-4B co-resident.};
+
+% Core Principles Pills along bottom (y = 89..109)
+\foreach \i/\ttl/\sub/\x in {
+  1/1. Sense/1 Hz + Camera/56,
+  2/2. Ingest/Weighted 5-min/128,
+  3/3. Embed/768-d RRF/202,
+  4/4. Reason/Grounded Tools/276,
+  5/5. Serve/5-Lang App/350
+}{
+  \fill[navy,rounded corners=3mm] (\x-33,96) rectangle (\x+33,108);
+  \node[font=\fsz{18}{20}\bfseries,text=white] at (\x,102) {\ttl};
+  \node[font=\fsz{16.5}{19},text=navy!90] at (\x,90) {\sub};
 }
-\node[font=\fsz{17}{20}\itshape,text=navy!70,align=center,text width=125mm] at (726,241) {Backend 125, agents 255, app 137};
-% performance metrics (measured on the development machine)
-\node[font=\fsz{27}{31}\bfseries,text=navy,anchor=west] at (800,423) {Performance Metrics};
-\node[anchor=north west,inner sep=0] at (800,412) {\adjustbox{max size={146mm}{170mm}}{%
-  \renewcommand{\arraystretch}{1.35}\fsz{22}{26}%
-  \begin{tabular}{@{}p{92mm}r@{}}
-    Automated tests passed & \textbf{517}\\\hline
-    Integration checks & \textbf{46 / 46}\\\hline
-    Typed agent tools & \textbf{12}\\\hline
-    Languages & \textbf{5}\\\hline
-    Backend endpoints & \textbf{46}\\\hline
-    Live-model latency & \textit{to measure}
-  \end{tabular}}};
 
-% -------------------------------- conclusion --------------------------------
-\panel{404}{82}{270}{138}{Conclusion}{252}{100}{%
-  \textbullet\ Rover, backend, agents and app built and tested end to end\\
-  \textbullet\ Exact, auditable numbers; gaps explained; farm data stays local\\
-  \textbullet\ Limits: no field trial yet; live model and on-rover tests pending}
+% ------------------------- results & discussion -----------------------------
+\panelbox{404}{192}{549.2}{270}{Results, Hardware Wrapper \& Live Generative AI Outputs}
 
-% ------------------------- key outcome / impact -----------------------------
-\panel{683}{82}{270}{138}{Key Outcome / Impact}{252}{100}{%
-  \textit{A farmer can check the field, ask questions and diagnose a leaf in their own language, with exact numbers, short notes and charts, and see why data is missing.}}
+% Left Hardware Column (Rover Wrapper): x=412..516
+\fill[navy,rounded corners=2.5mm] (413,421) rectangle (516,434);
+\node[font=\fsz{20}{22}\bfseries,text=white] at (464.5,427.5) {IoT Rover Wrapper};
 
-% ------------------------------- references ---------------------------------
-\panel{12}{12}{941}{62}{References}{923}{30}{%
-  \fsz{17}{20}\selectfont
-  \begin{minipage}[t]{455mm}
-  [1] P. Lewis et al., ``Retrieval-augmented generation for knowledge-intensive NLP tasks,'' NeurIPS, vol. 33, pp. 9459--9474, 2020.\\
-  [2] S. Yao et al., ``ReAct: Synergizing reasoning and acting in language models,'' ICLR, 2023.\\
-  [3] G. V. Cormack, C. L. A. Clarke and S. Buettcher, ``Reciprocal rank fusion outperforms Condorcet and individual rank learning methods,'' SIGIR, pp. 758--759, 2009.
-  \end{minipage}\hfill
-  \begin{minipage}[t]{455mm}
-  [4] S. P. Mohanty, D. P. Hughes and M. Salath\'e, ``Using deep learning for image-based plant disease detection,'' Front. Plant Sci., vol. 7, p. 1419, 2016.\\
-  [5] E. Ranario and M. J. Earles, ``Are vision-language models ready to zero-shot replace supervised classification models in agriculture?'' arXiv:2512.15977, 2025.
-  \end{minipage}}
+\fill[white,rounded corners=2mm] (413,332) rectangle (516,416);
+\draw[navy!50,line width=0.6mm,rounded corners=2mm] (413,332) rectangle (516,416);
+\slot{415}{343}{99}{71}{poster_rover_1.jpg}{Assembled powered rover 3/4 view}
+\node[font=\fsz{16.5}{19}\bfseries,text=navy] at (464.5,337) {Active Nano + ESP32-CAM + L298N};
+
+\fill[white,rounded corners=2mm] (413,240) rectangle (516,325);
+\draw[navy!50,line width=0.6mm,rounded corners=2mm] (413,240) rectangle (516,325);
+\slot{415}{251}{99}{71}{poster_rover_2.jpg}{Front Ultrasonic + Camera + 18650 Pack}
+\node[font=\fsz{16.5}{19}\bfseries,text=navy] at (464.5,245) {HC-SR04 Obstacle + 4$\times$18650 Rail};
+
+\fill[okgreen!12,rounded corners=2mm] (413,200) rectangle (516,234);
+\draw[okgreen,line width=0.6mm,rounded corners=2mm] (413,200) rectangle (516,234);
+\node[align=center,font=\fsz{17.5}{20.5},text=navy!90!black] at (464.5,217) {\textbf{Live Field Specs}\\DHT11 $\cdot$ MQ5/6 $\cdot$ Soil\\Proxied :8000 $\to$ :82};
+
+% Main AI Screens Spotlight: x=524..945, y=282..434
+\fill[blue2,rounded corners=2.5mm] (524,421) rectangle (945,434);
+\node[font=\fsz{20.5}{23}\bfseries,text=white] at (734.5,427.5) {Live Smartphone Screenshots: Agent A RAG, Marathi Translation, Agent B Diagnosis \& Rover Control (LAN :8000)};
+
+\foreach \i/\x/\cap/\sub in {
+  1/526/1. IoT Context/MQ6 570 High Alert,
+  2/597/2. Policy RAG/Op. Greens Summary,
+  3/668/3. 4B Citations/4 .gov.in (34.3 s),
+  4/739/4. Marathi GenAI/Qwen Translated UI,
+  5/810/5. Agent B Scan/30\% Gate + 6h Env,
+  6/881/6. Rover Proxy/Live Cam + 45 cm
+}{
+  \fill[white,rounded corners=2.5mm] (\x,290) rectangle (\x+62,418);
+  \draw[navy!65,line width=0.6mm,rounded corners=2.5mm] (\x,290) rectangle (\x+62,418);
+  \slot{\x+1.5}{293}{59}{123}{poster_app_\i.jpg}{\cap}
+  \fill[navy!90,rounded corners=1.5mm] (\x,274) rectangle (\x+62,288);
+  \node[font=\fsz{17}{19}\bfseries,text=white] at (\x+31,283.5) {\cap};
+  \node[font=\fsz{14.5}{17},text=sky] at (\x+31,277) {\sub};
+}
+
+% Bottom Right Analytics Row: y=200..269
+% Left Analytics Card: Automated Suite Bar Chart (x=524..714, y=200..269)
+\draw[navy!60,line width=0.6mm,fill=white,rounded corners=2.5mm] (524,200) rectangle (714,269);
+\node[anchor=west,font=\fsz{19.5}{22}\bfseries,text=navy] at (529,262) {Automated Verification (535 Passed / 0 Failed)};
+\foreach \y/\lbl/\sub/\v/\col in {%
+  244/Backend/pytest + PG + RLS/131/blue2,%
+  227/Agents/LangGraph + Hybrid/267/navy,%
+  210/Android/Flutter App/137/okgreen%
+} {
+  \node[anchor=east,align=right,font=\fsz{16}{18.5},text=navy!95] at (581,\y+4) {\textbf{\lbl}\\{\fsz{13.5}{15}\selectfont(\sub)}};
+  \fill[\col!18,rounded corners=1mm] (584,\y) rectangle (689,\y+8.5);
+  \fill[\col,rounded corners=1mm] (584,\y) rectangle ({584+\v/267*105},\y+8.5);
+  \node[anchor=west,font=\fsz{18.5}{21}\bfseries,text=\col] at ({691},\y+4.2) {\v};
+}
+
+% Right Analytics Card: Key AI & Measured Benchmarks Table (x=722..945, y=200..269)
+\draw[navy!60,line width=0.6mm,fill=white,rounded corners=2.5mm] (722,200) rectangle (945,269);
+\node[anchor=west,font=\fsz{19.5}{22}\bfseries,text=navy] at (728,262) {Live AI Benchmarks \& Grounding Metrics};
+\node[anchor=north west,inner sep=0] at (727,255) {%
+  \adjustbox{max width=213mm}{%
+    \fsz{17}{20.5}\selectfont
+    \begin{tabular}{@{}l@{\quad}l@{}}
+    \textbf{Hybrid Agent B (CUDA):} & \texttt{Tomato Early Blight} (0.99 conf., 57.1\,s) \\
+    \textbf{Agent A Policy RAG:} & 34.3\,s (\texttt{Qwen3-VL-4B}, 4 \texttt{.gov.in} cites) \\
+    \textbf{Dense Retrieval:} & \texttt{EmbeddingGemma-300M} 768-d RRF (17/17) \\
+    \textbf{Extension Research:} & 2,495\,ms across 5 university domains \\
+    \textbf{Weighted Telemetry:} & 100\,\% exact match across 1,357+ raw rows \\
+    \end{tabular}}};
+
+% --------------------- key outcomes & conclusion ----------------------------
+\panel{404}{82}{270}{102}{Conclusion}{252}{72}{%
+  \begin{itemize}\setlength{\itemsep}{1.5mm}
+  \item Delivered an end-to-end Rover $\to$ FastAPI $\to$ LangGraph $\to$ Android stack verified across \textbf{535 tests} and live Wi-Fi LAN hardware.
+  \item Proved zero-hallucination telemetry arithmetic and honest fallbacks on constrained 4\,GB VRAM hosts.
+  \end{itemize}
+}
+
+\panel{683}{82}{270}{102}{Key Outcome \& Impact}{252}{72}{%
+  \begin{itemize}\setlength{\itemsep}{1.5mm}
+  \item \textbf{Dual-Stage Agronomic AI:} Combines calibrated ConvNeXt-Tiny (169 cls) with QLoRA \texttt{Qwen3-VL-2B} \& \texttt{Qwen3-VL-4B} RAG.
+  \item \textbf{Farmer Trust:} 5 Indic languages, RLS view isolation, proxied safety stops and cited \texttt{.gov.in}/extension sources.
+  \end{itemize}
+}
+
+% ----------------------------- references -----------------------------------
+\panel{12}{12}{941}{62}{References}{923}{35}{%
+  {\fsz{18.5}{22}\selectfont
+  [1] P.\ Lewis et al., ``Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks,'' \emph{NeurIPS}, 2020. \quad
+  [2] S.\ Yao et al., ``ReAct: Synergizing Reasoning and Acting in Language Models,'' \emph{ICLR}, 2023. \quad
+  [3] Z.\ Liu et al., ``A ConvNet for the 2020s,'' \emph{CVPR}, 2022.\newline
+  [4] T.\ Dettmers et al., ``QLoRA: Efficient Finetuning of Quantized LLMs,'' \emph{NeurIPS}, 2023. \quad
+  [5] G.\ Cormack et al., ``Reciprocal Rank Fusion Outperforms Condorcet Methods,'' \emph{SIGIR}, 2009. \quad
+  [6] S.\ Bai / Qwen Team, ``Qwen3-VL Technical Report,'' \emph{arXiv:2511.21631}, 2025.}}
 
 \end{tikzpicture}
 \end{document}

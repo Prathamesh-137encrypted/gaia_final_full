@@ -23,7 +23,7 @@ async def _probe(services: Services, key: str, url: str, params: dict | None = N
     try:
         client = services.geo.client() if services.geo else httpx.AsyncClient(timeout=4.0)
         async with client as c:
-            r = await c.get(url, params=params, timeout=4.0)
+            r = await c.get(url, params=params, timeout=3.0)
         ok = r.status_code == 200
     except Exception:  # noqa: BLE001
         ok = False
@@ -53,13 +53,21 @@ async def collect(services: Services) -> dict:
     lexical = connected and bool(views.get("agent_knowledge_chunks_v"))
     web_ok = bool(s.search.available())
     vprimary = s.vision_router.primary
-    agent_a, agent_b = bool(any_llm), bool(any_vision)
+    hybrid_status = s.hybrid_engine.status() if s.hybrid_engine else {"configured": False, "loaded": False}
+    hybrid_ready = bool(hybrid_status.get("configured")) and s.settings.vision_mode != "llamacpp_vlm"
+    agent_a = bool(any_llm)
+    agent_b = bool(hybrid_ready or any_vision)
     status = "ready" if (agent_a and agent_b and connected) else ("degraded" if (agent_a or agent_b) else "down")
     return {
         "status": status,
         "agents": {"agent_a": agent_a, "agent_b": agent_b},
         "llm": llm,
-        "vision": {"available": agent_b, "model": vprimary.model if vprimary else None},
+        "vision": {
+            "available": agent_b,
+            "mode": s.settings.vision_mode,
+            "model": hybrid_status.get("base_model") if hybrid_ready else (vprimary.model if vprimary else None),
+            "hybrid": hybrid_status,
+        },
         "farm_db": {"connected": connected},
         "telemetry_sql": bool(telemetry_sql),
         "embeddings": {"configured": bool(emb.get("configured")), "available": bool(emb.get("available")),

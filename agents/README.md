@@ -36,23 +36,17 @@ translate-in → plan (which tool groups?) → LLM ⇄ tools (typed calls, valid
 
 ## Setup on another machine (Windows / PowerShell)
 
-Requirements: Python 3.14 (the only version this build was tested on; 3.12+ should work but is unverified), network access to the backend machine (Postgres + REST), and for
-the local model: [llama.cpp](https://github.com/ggml-org/llama.cpp/releases) `llama-server.exe` (≈4 GB free RAM/VRAM for
-the 4B Q4_K_M model; a GPU is recommended, CPU works but is slow).
+Requirements: Python **3.13** (`py -3.13`, verified with CUDA/QLoRA + LangGraph stack), network access to the backend machine (Postgres + REST), and local `llama-server.exe` (or Ollama) for Qwen3-VL-4B. On 4 GB VRAM laptops, run Agent A `llama-server` on CPU (`-GpuLayers 0`, default in `scripts\start_llama.ps1`) so GPU VRAM stays reserved for Hybrid Agent B (`ConvNeXt-Tiny` + `Qwen3-VL-2B-Instruct-bnb-4bit` QLoRA via a single GPU semaphore).
 
 ```powershell
 cd agents
-python -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-copy .env.example .env        # then edit .env  (see below)
+.venv\Scripts\pip install -r requirements-hybrid.txt   # CUDA/QLoRA Hybrid Agent B dependencies
+copy .env.example .env        # then edit .env  (set GAIA_SERVICE_KEY, GAIA_FARM_DATABASE_URL, hybrid paths)
 
-# 1. models (downloads ~3 GB; nothing is downloaded until you run this)
-pip install -U "huggingface_hub[cli]"
-.\scripts\setup_models.ps1 -ListOnly      # check the repo has a Q4_K_M and an mmproj file
-.\scripts\setup_models.ps1
-
-# 2. start the model server, then the agents
-.\scripts\start_llama.ps1 -LlamaServer "C:\llama.cpp\llama-server.exe"      # add -GpuLayers 0 for CPU only
+# 1. Start Qwen3-VL-4B locally (auto-discovers GGUF in models\ or HuggingFace cache; defaults -GpuLayers 0)
+.\scripts\start_llama.ps1
 .\scripts\start_agents.ps1
 .\scripts\status.ps1
 .\scripts\stop.ps1 -Llama                 # stops only processes this folder started
@@ -102,7 +96,5 @@ cleanly if the cluster is unreachable. All LLM, embedding, search, translation a
 * The Bhashini adapter follows the public pipeline docs but is **not verified against the live service**.
 * Weather (Open-Meteo) and shops (OpenStreetMap Overpass) are free public services: availability and OSM coverage of
   agri shops vary. Coordinates are rounded to ~1 km before leaving the machine.
-* Tenant isolation: `farm_id` filtering is enforced in tool code from the backend's trusted context. The read-only DB
-  role itself can read every farm's rows in the views, so a compromised agents host could read other farms. This is a
-  documented limitation, not an independent authorization boundary.
+* **Tenant isolation:** `PostgresViewProvider` sets transaction-scoped `SELECT set_config('app.current_farm_id', :farm_id, true)` on every read-only DB transaction and rolls back cleanly before returning pooled connections, failing closed (0 rows) if unset. Because the shared `gaia_agent_reader` role sets the GUC from Engine context, DB-level filtering is defense-in-depth rather than an independent boundary against a compromised Engine host.
 * Fallback to Gemini sends the user's question (never sensor data) to Google; see their terms for free-tier data use.

@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import scheduler
 from .api import admin, auth, chat, device, diagnoses, home, me, notes, rover, system
-from .config import get_settings
+from .config import get_settings, validate_production_secrets
 from .db.init import init_database
 from .db.session import get_engine, session_scope
 
@@ -21,6 +21,8 @@ log = logging.getLogger("gaia")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     s = get_settings()
+    if s.is_prod:
+        validate_production_secrets(s)
     s.ensure_dirs()
     if not s.is_prod:
         await asyncio.to_thread(init_database, get_engine())

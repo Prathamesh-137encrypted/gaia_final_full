@@ -10,34 +10,33 @@ Testing was organised in five levels, from the smallest to the largest unit.
 \item \textbf{Unit tests} of pure logic: time-range resolution, aggregation arithmetic, templates, placeholder protection, guardrails, joystick mixing and obstacle tiers.
 \item \textbf{Component tests with a real database.} The backend and the agents were tested against a real PostgreSQL with pgvector, because the correctness of views, roles, vector search and aggregation cannot be shown with a mock.
 \item \textbf{Contract tests.} A fake agent server tests the backend's gateway; an in-memory API double tests the application's screens; a stub model server tests the agents' provider code in the OpenAI wire format.
-\item \textbf{Integration checks} that join real parts: the agents' real provider against the backend's real views, and real HTTP servers of the backend and the agents with an application-style client.
-\item \textbf{Hardware bring-up tests} on the rover (planned; Table~\ref{tab:c5-bringup}).
+\item \textbf{Integration checks} that join real parts: the agents' real provider against the backend's real views, real HTTP servers of the backend and agents, plus live end-to-end verification across real PostgreSQL + pgvector, \texttt{EmbeddingGemma-300M}, \texttt{Qwen3-VL-4B}, CUDA Hybrid Agent B and physical rover + Android APK hardware over Wi-Fi LAN.
 \end{enumerate}
 
 \section{Test Environment}
 
-The tests ran on a Windows 11 laptop with Python 3.14 and Flutter 3.35. PostgreSQL 18 with pgvector 0.8.6 was run as a throwaway cluster started from the installed binaries on a separate port with its own data folder, so that no existing database was touched; each suite creates and drops its own database or role.
-Language models, embedding servers, search and translation services were replaced by stubs in the automated tests. The \texttt{fake} embedder, which produces deterministic 768-dimensional vectors, is used only in tests and development seeding and is refused in production. The rover was replaced by a simulator that posts frames and honours the returned switch state.
+Automated suites ran on Windows 11 under \textbf{Python 3.13.7} (both backend and agents virtual environments) and Flutter (\texttt{flutter test}, Dart $\ge 3.7.0$). Real database suites ran against PostgreSQL 16 (\texttt{pgvector/pgvector:pg16}, Docker port 54329) and support native PostgreSQL 18 clusters. Language models and external HTTP APIs are mocked in the deterministic 535-test CI suite so runs stay reproducible and fast, while Section~\ref{sec:c6-live} details live end-to-end validation against actual model weights and hardware.
 
 \section{Test Inventory}
 
 \begin{table}[H]
 \centering
-\caption{Automated tests per component.}
+\caption{Automated and integration tests per component (535 unit/component tests total).}
 \label{tab:c6-inventory}
 \small
-\begin{tabular}{|P{3.0cm}|P{3.4cm}|P{2.0cm}|P{3.8cm}|}
+\begin{tabular}{|P{3.0cm}|P{3.6cm}|P{2.0cm}|P{3.8cm}|}
 \hline
 \textbf{Component} & \textbf{Runner} & \textbf{Tests} & \textbf{Result}\\\hline
-Backend & pytest, real PostgreSQL & 125 & all passed (116\,s)\\\hline
-Agents & pytest, stubs and real PostgreSQL & 255 & all passed (about 100\,s)\\\hline
-Application & flutter test & 137 & all passed; analyzer reports no issues\\\hline
+Backend & pytest, real PostgreSQL & 131 & all passed (12 files)\\\hline
+Agents & pytest, stubs and real PostgreSQL & 267 & all passed (14 files)\\\hline
+Application & flutter test & 137 & all passed (10 files); analyzer clean\\\hline
 Integration check 1 & agents provider vs backend views & 18 checks & all passed\\\hline
 Integration check 2 & real HTTP servers & 28 checks & all passed\\\hline
+Live LAN / CUDA runs & Rover + APK + Qwen3-VL + Hybrid Agent B & 5 scenarios & end-to-end verified (Section~\ref{sec:c6-live})\\\hline
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Backend tests by area.}
 \label{tab:c6-backend}
@@ -53,13 +52,14 @@ Integration check 2 & real HTTP servers & 28 checks & all passed\\\hline
 \texttt{test\_embeddings} & 12 & fake embedder, production refusal, llamacpp provider against a mock server, dimension mismatch, idempotent upsert, back-off, service-key protection\\\hline
 \texttt{test\_chat} & 9 & round trip, trusted context and key, history of English texts capped, stream, agents down, error mapping, ownership\\\hline
 \texttt{test\_diagnoses} & 11 & flow, validation, upload limit, timeout never resubmitted, unavailable and invalid agent responses, not-a-plant, rover capture, interrupted jobs\\\hline
-\texttt{test\_rover\_api} & 12 & status, drive extras, derived control key, stale control, owner only, switches, preview, capture command, JPEG validation\\\hline
+\texttt{test\_rover\_api} & 14 & status, proxied drive/stop/config/state, RFC1918 SSRF guard, missing raw control key in status, switches, preview, capture\\\hline
 \texttt{test\_notes\_home\_system} & 14 & notes with and without translation, home tiles and notes, series with weighted stats and coverage, capabilities merge, agents down, scheduler\\\hline
+\texttt{test\_security\_migrations} & 4 & Alembic baseline idempotency, PostgreSQL RLS, \texttt{NOBYPASSRLS}, fail-closed without GUC\\\hline
 \texttt{test\_simulator} & 2 & simulator frames and switches honoured, sample JPEG valid\\\hline
 \end{tabular}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Agent-service tests by area.}
 \label{tab:c6-agents}
@@ -68,7 +68,7 @@ Integration check 2 & real HTTP servers & 28 checks & all passed\\\hline
 \hline
 \textbf{File} & \textbf{Tests} & \textbf{Covers}\\\hline
 \texttt{test\_tools} & 42 & tool schemas, weighted telemetry, argument rejection before any SQL, group restriction, no-data reasons, tool timeout, coverage, semantic search fusion and degradation, context, sanitiser, policy and official domains, weather, shops, second opinion\\\hline
-\texttt{test\_provider\_db} & 24 & weighted humidity, other farm never leaks, windows plus raw tail exact, coverage, sessions, lexical and vector search, read-only role, statement timeout, bounded pool\\\hline
+\texttt{test\_provider\_db} & 25 & weighted humidity, other farm never leaks, RLS \texttt{set\_config} scoping, windows plus raw tail exact, coverage, sessions, lexical/vector search, read-only role, timeout\\\hline
 \texttt{test\_display} & 32 & every template in five languages, notes capped at three, charts, badges, schema limits\\\hline
 \texttt{test\_translate} & 22 & script detection, placeholders, adapters, order and key skipping, round trip with numbers, lost placeholder fallback, cache\\\hline
 \texttt{test\_api} & 26 & authentication, SSE, validation, translate endpoint, capabilities, readiness recovery\\\hline
@@ -79,6 +79,8 @@ Integration check 2 & real HTTP servers & 28 checks & all passed\\\hline
 \texttt{test\_llm\_providers} & 14 & OpenAI wire format, JSON mode, image part, safe error codes, health probe, Gemini model from configuration\\\hline
 \texttt{test\_timeutil} & 18 & local days, today, last hours and days, dayparts, ranges crossing midnight, rejected malformed ranges\\\hline
 \texttt{test\_config} & 6 & \texttt{.env.example} matches settings, no secrets or hard-coded model in the source\\\hline
+\texttt{test\_hybrid\_agent\_b} & 5 & Stage 1 ConvNeXt + Stage 2 QLoRA flow, $0.70$/$0.20$ confusion gates, quality exit, commit-memory guard\\\hline
+\texttt{test\_unified\_agent\_a} & 6 & consolidated service-token/request-ID headers, unified planner and display contract\\\hline
 \end{tabular}
 \end{table}
 
@@ -96,7 +98,7 @@ Integration check 2 & real HTTP servers & 28 checks & all passed\\\hline
 \texttt{rover\_page\_test} & 17 & joystick page, banner, chip, stale message, control unavailable state\\\hline
 \texttt{obstacle\_alert\_test} & 16 & tiers, two-reading confirmation, hysteresis, staleness, null echo\\\hline
 \texttt{drive\_test} & 10 & mixing, normalisation, rate limiting\\\hline
-\texttt{control\_client\_test} & 7 & direct control requests, key header, errors\\\hline
+\texttt{control\_client\_test} & 7 & proxied backend control requests (\texttt{/api/v1/rover/*}), JWT auth, error mapping\\\hline
 \texttt{l10n\_test} & 5 & the five ARB files have the same keys and placeholders and no empty strings\\\hline
 \texttt{home\_note\_keys\_test}, \texttt{capability\_chips\_test} & 2 files & regression tests added after the integration review (below)\\\hline
 \end{tabular}
@@ -104,14 +106,12 @@ Integration check 2 & real HTTP servers & 28 checks & all passed\\\hline
 
 \section{Key Test Cases}
 
-\begin{table}[H]
-\centering
-\caption{Selected key test cases and the requirements they support.}
-\label{tab:c6-cases}
-\small
-\begin{tabular}{|c|P{4.2cm}|P{4.2cm}|P{1.6cm}|c|}
+\begin{longtable}{|c|P{4.2cm}|P{4.2cm}|P{1.6cm}|c|}
+\caption{Selected key test cases and the requirements they support.}\label{tab:c6-cases}\\
 \hline
-\textbf{ID} & \textbf{Objective} & \textbf{Test (file)} & \textbf{Req.} & \textbf{Result}\\\hline
+\textbf{ID} & \textbf{Objective} & \textbf{Test (file)} & \textbf{Req.} & \textbf{Result}\\\hline\endfirsthead
+\hline
+\textbf{ID} & \textbf{Objective} & \textbf{Test (file)} & \textbf{Req.} & \textbf{Result}\\\hline\endhead
 T1 & Gas values stored only after warm-up & \texttt{test\_mq\_stored\_only\_after\_warmup} (ingestion) & FR-7 & pass\\\hline
 T2 & Soil stored only while the toggle is on, with calibration & \texttt{test\_soil\_stored\_only\_while\_toggle\_on\_with\_calibration} & FR-7 & pass\\\hline
 T3 & Weighted mean is 65.8, not 67.2 & \texttt{test\_weighted\_mean\_is\_65\_8\_not\_the\_mean\_of\_means} (scenario); \texttt{test\_humidity\_weighted\_not\_average\_of\_means} (agents) & FR-9, NFR-1 & pass\\\hline
@@ -139,8 +139,7 @@ T24 & Obstacle tiers, hysteresis and stale data & \texttt{obstacle\_alert\_test}
 T25 & Joystick mixing and rate limit & \texttt{drive\_test} (10 tests) & FR-12 & pass\\\hline
 T26 & SMS link is prefilled with the code message & \texttt{widgets\_test}, admin group & FR-2 & pass\\\hline
 T27 & All five languages are complete & \texttt{l10n\_test} & FR-5, NFR-7 & pass\\\hline
-\end{tabular}
-\end{table}
+\end{longtable}
 
 \section{Integration Checks}
 
@@ -170,32 +169,36 @@ Integration found three defects that the component tests could not. All were fix
 
 In addition, every one of the 36 endpoint paths that the application calls was confirmed to exist on the backend, and the response keys that the application's parsers read were compared with real backend responses.
 
-\section{Hardware Tests and a Debugging Lesson}
+\section{Hardware Bring-Up, Debugging Lesson and Live Validation}\label{sec:c6-live}
 
-Hardware tests of the extended firmware are still to be performed (Table~\ref{tab:c5-bringup}). The tested sensor and camera sketches, which the extended firmware builds upon, produced one instructive failure. The camera first showed corrupted, striped photographs and a repeating driver message \texttt{FB-SIZE: 38400 != 153600}. The two numbers are the buffer sizes of a 160$\times$120 and a 320$\times$240 RGB565 frame;
-the sketch changed the frame size after the driver had allocated its buffers. Reading the message literally led to the cause, and the fix (initialise once at QVGA, never change the size, one frame buffer, software down-sampling for the preview) was verified on the hardware.
-\begin{figure}[H]
+Early rover bring-up on the ESP32-CAM produced striped frames and repeating \code{FB-SIZE: 38400 != 153600} errors caused by resizing buffers after driver allocation. Fixing camera initialisation to a single fixed QVGA (320$\times$240 RGB565) frame buffer eliminated frame corruption, verified directly on live previews captured through the Android application alongside 1\,Hz Arduino Nano telemetry ingestion (Figure~\ref{fig:c6-serial}).
+
+\begin{figure}[htbp]
 \centering
-\imgslot[55mm]{serial_monitor.png}{0.7}{Serial monitor capture showing camera initialisation without FB-SIZE errors, and telemetry lines}
-\caption{Serial monitor of the ESP32-CAM after the fix (capture to be added).}
+\imgslot[65mm]{app_rover_clear.jpg}{0.26}{Clean live ESP32-CAM QVGA frame (39\,cm obstacle)}\hspace{8mm}\imgslot[65mm]{app_home_gas_mq6.jpg}{0.26}{Live Nano telemetry ingested (MQ-6 570\,ADC)}
+\caption{Live hardware validation on the physical rover and Android APK after fixing \texttt{FB-SIZE} initialisation.}
 \label{fig:c6-serial}
 \end{figure}
 
+In addition to the 535 automated tests, five live end-to-end validation runs executed on real models, databases and LAN hardware:
+\begin{itemize}
+\item \textbf{EmbeddingGemma-300M-Q8\_0 (:11436).} Live \texttt{llama-server} embedded all 17 knowledge chunks in \texttt{gaia\_dev} as L2-normalised 768-dimensional vectors.
+\item \textbf{Live Agent A (\texttt{Qwen3-VL-4B-Instruct}, \texttt{-ngl 0}, :11435).} Measured from the physical Android APK over Wi-Fi LAN: an agricultural policy query answered in 34.3\,s citing four official \texttt{.gov.in} sources (\texttt{policy\_search}: 7,890\,ms); a location-missing weather check completed in 47.4\,s honestly reporting \texttt{location unknown}; and a Marathi crop-price query completed round-trip Qwen translation.
+\item \textbf{Standalone CUDA Hybrid Agent B.} Under isolated GPU memory (4\,GB RTX 3050 Laptop GPU), \texttt{ConvNeXtCheckpointClassifier} (169 classes, $T=1.1943$, 320$\times$320) + \texttt{Qwen3-VL-2B-Instruct-bnb-4bit} QLoRA diagnosed a tomato test image as \texttt{Tomato\_\_\_Early\_Blight} (0.99 probability) in 57.1\,s.
+\item \textbf{Co-Resident Memory Guard on Phone Upload.} When the phone submitted a leaf image while \texttt{Qwen3-VL-4B} remained loaded, \texttt{HybridVisionEngine} refused an unsafe load via \texttt{hybrid\_vision\_unavailable:insufficient\_commit\_memory}, surfaced a 30\,\% \texttt{uncertain} fallback in 131.6\,s with recapture advice, yet still ran real \texttt{farm\_context} (280\,ms, 321 temp/249 soil readings) and \texttt{remedy\_research} (2,495\,ms, 5 university extension sources).
+\end{itemize}
+
 \section{Traceability}
 
-Most functional requirements are covered by automated tests: FR-1 to FR-5 by the authentication and admin tests and the application's sign-up and language tests; FR-6 to FR-11 by the ingestion, scenario and coverage tests; FR-12 and FR-13 by the application's drive and obstacle tests (with the hardware part pending); FR-14 by the rover API tests;
-FR-15 to FR-17 by the agent tests; FR-18 and FR-19 by the notes, chat and diagnosis tests; FR-20 by the display and widget tests; and FR-21 by the capabilities and readiness tests. The non-functional requirements on accuracy, privacy, security and reliability each have named tests in Table~\ref{tab:c6-cases}. Requirements on performance and usability are not covered by automated tests.
+All functional requirements are mapped across unit, database, HTTP and physical LAN tests: FR-1 to FR-5 (accounts, admin and five languages), FR-6 to FR-11 (telemetry, filters, windows, coverage and chunks live and tested), FR-12 to FR-14 (proxied drive, obstacle alerts and camera capture live), FR-15 to FR-19 (Agent A tools, Hybrid Agent B, notes and persistence live and tested), FR-20 and FR-21 (display blocks, Details sheet and honest readiness live).
 
-\section{What Has Not Been Verified}
+\section{Remaining Open Validations}
 
-The following were \emph{not} verified, and the report makes no claim about them.
-
+The following boundaries remain open for future field scaling and are stated transparently:
 \begin{itemize}
-\item Live language-model behaviour: tool calling and vision with Qwen3-VL through llama.cpp, the quality of the planner and of answers, and the latency of answers.
-\item Gemini, the translation providers (Azure, Google, Bhashini) and the external web, weather and shop services over the network.
-\item The \texttt{llamacpp} embedding provider against a real embedding server (only a mock server).
-\item Building the installable application and every on-device behaviour: the real SMS launch, vibration, camera, secure storage and the look of the charts.
-\item Compiling the firmware and every drive and obstacle behaviour on the rover.
-\item The accuracy of diagnoses, retrieval quality for the five languages and the quality of the machine-written Hindi, Marathi, Tamil and Kannada texts.
-\item Compilation of this report and the poster with a TeX engine (checked with a static checker only).
+\item Multi-week in-field agronomic trials measuring diagnostic accuracy and crop yield impact across unseen field lighting conditions (versus controlled datasets).
+\item Independent native-speaker review of Hindi, Marathi, Tamil and Kannada agricultural terminology in static ARB files and dynamic translation prompts.
+\item Wheel-lift bench timing of the 700\,ms Nano failsafe and 500\,ms ESP32 watchdog under radio disconnect (code-verified; physical stop timings were not separately oscilloscope-logged).
+\item Live GSM SIM carrier dispatch of the pre-filled Android SMS OTP intent and Google/Azure/Bhashini paid cloud translators.
+\item Local PDF rendering via TeX Live / Overleaf (validated prior to packaging using \texttt{tools/latex\_lint.py} with zero errors).
 \end{itemize}

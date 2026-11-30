@@ -1,13 +1,13 @@
 """Real-Postgres tests of PostgresViewProvider against the fixture schema (views + read-only role)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 import pytest
 import sqlalchemy as sa
 
-from gaia_agents.data.provider import APPROVED_VIEWS, FarmDataError, PostgresViewProvider, choose_bucket
+from gaia_agents.data.provider import APPROVED_VIEWS, PostgresViewProvider, choose_bucket
 
-from .conftest import (FARM, OTHER_FARM, READER_DSN, T0, make_settings, stat_ref, temp_value, unit_vec)
+from .conftest import FARM, OTHER_FARM, T0, make_settings, stat_ref, temp_value, unit_vec
 
 END10 = T0 + timedelta(minutes=10)
 
@@ -134,7 +134,25 @@ def test_lexical_query_is_safe_text(provider):
     # websearch_to_tsquery treats operators as plain text; SQL-ish input just finds nothing
     assert provider.knowledge_lexical(FARM, "'; DROP TABLE users; --") == []
     with provider.engine.connect() as c:
+        assert c.execute(sa.text("SELECT count(*) FROM agent_raw_telemetry_v")).scalar() == 0
+        c.execute(sa.text("SELECT set_config('app.current_farm_id', :f, true)"), {"f": FARM})
         assert c.execute(sa.text("SELECT 1 FROM agent_raw_telemetry_v LIMIT 1")).scalar() == 1
+        c.rollback()
+
+
+def test_rls_guc_scoping_fail_closed_and_cross_tenant(provider):
+    with provider.engine.connect() as c:
+        for view in APPROVED_VIEWS:
+            assert c.execute(sa.text(f"SELECT count(*) FROM {view}")).scalar() == 0
+        c.execute(sa.text("SELECT set_config('app.current_farm_id', :f, true)"), {"f": OTHER_FARM})
+        assert c.execute(sa.text("SELECT count(*) FROM agent_sensor_windows_v")).scalar() == 1
+        assert c.execute(
+            sa.text("SELECT count(*) FROM agent_sensor_windows_v WHERE farm_id = :f"),
+            {"f": FARM},
+        ).scalar() == 0
+        c.rollback()
+        # GUC must not leak once transaction rolled back
+        assert c.execute(sa.text("SELECT count(*) FROM agent_sensor_windows_v")).scalar() == 0
 
 
 def test_vector_search(provider):

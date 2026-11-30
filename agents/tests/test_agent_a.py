@@ -117,7 +117,9 @@ async def test_invalid_tool_call_from_model_is_contained(provider):
     assert out["observations"] and out["status"] == "ok"
     with provider.engine.connect() as c:  # nothing was altered
         import sqlalchemy as sa
+        c.execute(sa.text("SELECT set_config('app.current_farm_id', :f, true)"), {"f": FARM})
         assert c.execute(sa.text("SELECT count(*) FROM agent_raw_telemetry_v")).scalar() > 0
+        c.rollback()
 
 
 async def test_tool_round_budget_is_enforced(provider):

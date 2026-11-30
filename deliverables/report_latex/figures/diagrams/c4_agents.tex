@@ -1,10 +1,10 @@
 \scaledtikz{\begin{tikzpicture}
 \node[gbox,text width=20mm] (n0) at (0,0) {\textbf{Request}\\message, history,\\trusted context};
-\node[box,text width=22mm] (n1) at (3.6,0) {\textbf{Translate in}\\detect script,\\to English};
-\node[box,text width=24mm] (n2) at (7.4,0) {\textbf{Planner}\\tool groups:\\farm, web, policy,\\weather, shops};
-\node[box,text width=24mm] (n3) at (11.6,0) {\textbf{Tool loop}\\bound tools,\\at most 4 rounds};
-\node[box,text width=26mm] (n4) at (16.0,0) {\textbf{Compose}\\notes from templates,\\charts from results};
-\node[box,text width=22mm] (n5) at (20.0,0) {\textbf{Translate out}\\advice text only};
+\node[box,text width=25mm] (n1) at (3.6,0) {\textbf{Translate in}\\detect script,\\to English};
+\node[box,text width=25mm] (n2) at (7.6,0) {\textbf{Planner}\\tool groups:\\farm, web, policy,\\weather, shops};
+\node[box,text width=25mm] (n3) at (11.6,0) {\textbf{Tool loop}\\bound tools,\\at most 4 rounds};
+\node[box,text width=27mm] (n4) at (16.0,0) {\textbf{Compose}\\notes from templates,\\charts from results};
+\node[box,text width=25mm] (n5) at (20.2,0) {\textbf{Translate out}\\advice text only};
 \node[gbox,text width=20mm] (n6) at (23.6,0) {\textbf{Response}\\display blocks,\\details};
 \draw[arr] (n0) -- (n1); \draw[arr] (n1) -- (n2); \draw[arr] (n2) -- (n3); \draw[arr] (n3) -- (n4); \draw[arr] (n4) -- (n5); \draw[arr] (n5) -- (n6);
 \path (n3) edge[arr,loop above] node[lbl,above] {call, observe} (n3);

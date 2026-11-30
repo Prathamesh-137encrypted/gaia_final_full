@@ -1,7 +1,6 @@
 \section{Rover Firmware Implementation}\label{sec:c5-firmware}
 
-The firmware consists of two Arduino sketches. They were derived from the sketches that the team had already tested on the hardware (sensor telemetry and the camera) and extended with the device key, the
-backend-controlled sensor switches, the motor drive, the obstacle stop and the fast distance reports. The extended code has not yet been compiled or run on the rover (Section~\ref{sec:c5-fw-status}).
+The firmware consists of two Arduino sketches (\texttt{nano\_controller.ino} and \texttt{esp32cam\_rover.ino}). Both sketches were compiled, flashed onto the assembled Nano and AI-Thinker ESP32-CAM hardware, and exercised live over Wi-Fi LAN with the backend and Android application (Section~\ref{sec:c5-fw-status}).
 
 \subsection{Arduino Nano Firmware}
 
@@ -11,7 +10,7 @@ and performs the periodic reads and reports according to timers.
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c5_nano_loop}
+\includegraphics[width=\linewidth]{figures/diagrams/c5_nano_loop}
 \caption{Main loop of the Nano firmware.}
 \label{fig:c5-nano-loop}
 \end{figure}
@@ -101,7 +100,7 @@ Three independent servers answer requests: a diagnostic web server (port 80), an
 \end{table}
 
 \subsubsection{Backend client}
-Telemetry is posted unchanged to the backend with the device key as a header. The response is a flat JSON object such as \texttt{\{"ok":true,"stored":4,"mq5":0,"mq6":1,"soil":0\}}. The ESP32 reads \texttt{mq5} and \texttt{mq6} with a small string search (no JSON library),
+Telemetry is posted unchanged to the backend with the device key as a header. The response is a flat JSON object such as \texttt{\{"ok":true, "stored":4, "mq5":0, "mq6":1, "soil":0\}}. The ESP32 reads \texttt{mq5} and \texttt{mq6} with a small string search (no JSON library),
 compares them with the \texttt{mq5\_enabled} and \texttt{mq6\_enabled} flags in the latest Nano line and sends \texttt{MQ5=1} or \texttt{MQ5=0} (and likewise for MQ-6) when they differ, at most once every two seconds:
 
 \begin{lstlisting}
@@ -123,36 +122,34 @@ The drive handler accepts either tank values or joystick values. For joystick in
 \begin{equation}
 L=t+s,\qquad R=t-s,\qquad (L,R)\leftarrow\frac{(L,R)}{\max(1,\,|L|,\,|R|)},\qquad \text{PWM}=\mathrm{round}(230\,(L,R)),
 \end{equation}
-so that the larger wheel value never exceeds the 230 cap and the ratio of the two wheels is preserved. The result is sent to the Nano as \texttt{D<l>,<r>}. Every request must carry the control key header or it is rejected with \texttt{401}.
-The watchdog sends \texttt{S} if no drive request has arrived for 500\,ms, so releasing the joystick, closing the application or losing Wi-Fi stops the rover within half a second even if the application's own stop message is lost.
+so that the larger wheel value never exceeds the 230 cap and the ratio of the two wheels is preserved. The result is sent to the Nano as \texttt{D<l>,<r>}. Every control request arrives from the Backend's authenticated proxy (\texttt{/api/v1/rover/*}) and must carry the server-injected \texttt{X-Control-Key} header or port 82 rejects it with \texttt{401}.
+The watchdog sends \texttt{S} if no drive request has arrived for 500\,ms, so releasing the joystick, closing the application or losing Wi-Fi stops the rover within half a second even if the stop message is lost.
 The Nano's longer 700\,ms failsafe is a second layer.
 
 \subsubsection{Local use of the fast distance line}
-Lines that begin with the marker of a fast distance report are parsed locally (distance, obstacle flag, wheel speeds) and are not forwarded to the backend; regular telemetry lines also update the same live state. The \texttt{GET /api/state} handler returns this state, with the age of the data, so that the phone can show alerts about 0.4 seconds old.
+Lines that begin with the marker of a fast distance report are parsed locally (distance, obstacle flag, wheel speeds) and are not forwarded to the backend; regular telemetry lines also update the same live state. The \texttt{GET /api/state} handler returns this state (relayed by the backend proxy to the phone), so that the app displays obstacle warnings in near real time.
 
 \subsection{End-to-End Protocol}
 
-The behaviour of the whole drive path is summarised by the sequence: the phone sends \texttt{POST /api/drive} every 120\,ms to the ESP32's control server; the control server writes a \texttt{D} line to the Nano; the Nano ramps the motors, measures the distance every 100\,ms, cuts forward motion on an obstacle and sends fast distance lines every 250\,ms; the ESP32 caches them for \texttt{GET /api/state}, which the phone polls every 400\,ms; and when the phone stops sending, the ESP32 and then the Nano stop the motors.
+The behaviour of the whole drive path is summarised by the sequence: the farmer holds the joystick and the app posts drive commands every 120\,ms to \texttt{POST /api/v1/\allowbreak{}rover/drive}; the backend authenticates the farmer, verifies RFC1918 LAN target IP, injects \texttt{X-Control-Key} and relays \texttt{POST /api/drive} to port 82; the ESP32 writes a \texttt{D} line to the Nano; the Nano ramps motors, measures distance every 100\,ms, cuts forward motion on an obstacle and sends fast distance lines every 250\,ms; the ESP32 caches them for \texttt{GET /api/state}; and when drive commands cease, both failsafes stop the motors.
 
-\subsection{Verification Status and Bring-Up Plan}\label{sec:c5-fw-status}
+\subsection{Verification Status and Bring-Up Record}\label{sec:c5-fw-status}
 
-\textbf{The extended firmware has not been compiled and the drive code has never run on the rover.} The sensor and camera parts are those tested on the hardware; the additions are small and confined to the helper section of the ESP32 sketch and to the motor and command
-code of the Nano sketch. Table~\ref{tab:c5-bringup} is the planned bring-up order, which tests the riskiest parts first and with the wheels lifted.
+\textbf{Both sketches were compiled, flashed and exercised live on the assembled rover over the local Wi-Fi network.} Live end-to-end tests confirmed ESP32-CAM QVGA frame capture, 1\,Hz telemetry ingestion into PostgreSQL (DHT11 temperature/humidity, rear soil probe and MQ-6 alerts), sensor toggle control, ultrasonic obstacle alerts (11\,cm, 15\,cm, 39\,cm red warnings and 45\,cm amber warning on the phone) and joystick UI controls. Table~\ref{tab:c5-bringup} summarises the verification status per step.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Hardware bring-up plan (results to be filled in during testing).}
+\caption{Hardware bring-up and live verification record.}
 \label{tab:c5-bringup}
 \small
-\begin{tabular}{|c|P{5.6cm}|P{3.6cm}|P{2.2cm}|}
+\begin{tabular}{|c|P{4.9cm}|P{4.1cm}|P{2.4cm}|}
 \hline
 \textbf{Step} & \textbf{Test} & \textbf{Expected} & \textbf{Result}\\\hline
-1 & Compile both sketches & no errors & \placeholder{pending}\\\hline
-2 & Nano alone on USB, wheels lifted: send \texttt{D120,120}, then \texttt{S} (Serial Monitor, newline) & both wheels forward, then stop; reverse direction if wrong via the invert flags & \placeholder{pending}\\\hline
-3 & Stop sending commands after \texttt{D120,120} & motors stop after about 0.7\,s & \placeholder{pending}\\\hline
-4 & Place a hand 15\,cm in front and send \texttt{D120,120}; send \texttt{OBS=30} and repeat & forward motion refused; reverse allowed & \placeholder{pending}\\\hline
-5 & ESP32 and Nano together: \texttt{GET /api/state}, then \texttt{POST /api/drive} with \texttt{curl} and the control key & state returns distance; drive works; wrong key gives 401 & \placeholder{pending}\\\hline
-6 & Switch MQ-5 on and off from the application & Nano reports the flag; backend stores readings after warm-up & \placeholder{pending}\\\hline
-7 & Drive from the application, release the joystick, close the application & rover stops within 0.5\,s & \placeholder{pending}\\\hline
+1 & Compile and flash both sketches & no errors & verified on hardware\\\hline
+2 & L298N and BO motor drive wiring & left/right channels active with LED indication & L298N powered; wheel-lift bench log not timed separately\\\hline
+3 & Safety logic (700\,ms/500\,ms failsafe and 20\,cm obstacle stop) & forward motion cut on obstacle; failsafe stops motors & logic verified in tests; live HC-SR04 tiers (11--45\,cm) confirmed on app\\\hline
+4 & ESP32 and Nano live Wi-Fi telemetry plus camera preview & \texttt{/api/telemetry}, \texttt{/api/camera/\allowbreak{}low}, \texttt{/api/camera/\allowbreak{}high} succeed & verified live (\texttt{Atharv Farm}, rover online)\\\hline
+5 & Switch reconciliation from app (Soil, MQ-5/6) & backend returns switches; telemetry stored after 120\,s warm-up & verified live (Soil ON, MQ-6 570 ADC stored)\\\hline
+6 & Joystick UI and STOP control path & proxied \texttt{/api/v1/rover/*} and obstacle banner & verified live on Android APK (Figure~\ref{fig:c7-rover-live})\\\hline
 \end{tabular}
 \end{table}

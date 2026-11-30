@@ -13,6 +13,9 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 LANGUAGES = ("en", "hi", "mr", "ta", "kn")
 THEMES = ("system", "light", "dark")
 
+DEFAULT_JWT_SECRET = "dev-only-secret-change-me-in-env-0123456789"
+DEFAULT_SERVICE_KEY = "dev-service-key"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
@@ -20,7 +23,7 @@ class Settings(BaseSettings):
     gaia_env: str = "dev"  # dev | test | prod
     database_url: str = "postgresql+psycopg://postgres@127.0.0.1:54329/gaia_dev"
 
-    jwt_secret: str = "dev-only-secret-change-me-in-env-0123456789"  # set a long random JWT_SECRET in prod
+    jwt_secret: str = DEFAULT_JWT_SECRET  # set a long random JWT_SECRET in prod
     access_token_minutes: int = 60
     refresh_token_days: int = 30
     admin_username: str | None = None
@@ -28,7 +31,7 @@ class Settings(BaseSettings):
     admin_password: str | None = None
 
     agents_base_url: str = "http://127.0.0.1:8010"
-    agents_service_key: str = "dev-service-key"
+    agents_service_key: str = DEFAULT_SERVICE_KEY
     agent_request_timeout_s: float = 240.0
 
     embedding_provider: str = "llamacpp"  # llamacpp | fake (fake refused in prod)
@@ -82,3 +85,29 @@ def get_settings() -> Settings:
 
 def reset_settings() -> None:
     get_settings.cache_clear()
+
+
+def validate_production_secrets(s: Settings) -> None:
+    """Reject dev/default or weak secrets when GAIA_ENV=prod."""
+    if not s.is_prod:
+        return
+    errors: list[str] = []
+    jwt = (s.jwt_secret or "").strip()
+    if len(jwt) < 32 or jwt == DEFAULT_JWT_SECRET or jwt.startswith(("dev-", "test-")):
+        errors.append("JWT_SECRET must be a random secret of at least 32 characters")
+    svc = (s.agents_service_key or "").strip()
+    if len(svc) < 16 or svc in (DEFAULT_SERVICE_KEY, "test-service-key") or svc.startswith(("dev-", "test-")):
+        errors.append("AGENTS_SERVICE_KEY must be a non-default secret of at least 16 characters")
+    if (s.embedding_provider or "").lower() == "fake":
+        errors.append("EMBEDDING_PROVIDER=fake is forbidden in prod")
+    reader_pw = (s.agent_reader_password or "").strip()
+    if not reader_pw or reader_pw in ("gaia_reader_dev", "reader-test-pw"):
+        errors.append("AGENT_READER_PASSWORD must be configured with a non-default value")
+    if not (s.admin_username or "").strip():
+        errors.append("ADMIN_USERNAME must be configured")
+    admin_pw = (s.admin_password or "").strip()
+    admin_hash = (s.admin_password_hash or "").strip()
+    if not admin_hash and (len(admin_pw) < 12 or admin_pw in ("admin", "admin-pass", "changeme", "password")):
+        errors.append("ADMIN_PASSWORD_HASH (or strong ADMIN_PASSWORD >= 12 chars) is required")
+    if errors:
+        raise RuntimeError("Invalid production configuration: " + "; ".join(errors))

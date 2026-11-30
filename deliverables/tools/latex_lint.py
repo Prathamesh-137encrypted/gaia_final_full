@@ -139,6 +139,64 @@ def check_file(path: Path, root: Path, rep: Report, labels: dict, refs: list, ci
     for m in re.finditer(r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}", text):
         imgs.append((m.group(1).strip(), rel, line_of(text, m.start())))
 
+    # --- balanced tabular / longtable column count check
+    def _extract_braced(s: str, idx: int) -> tuple[str, int]:
+        d = 0
+        for j in range(idx, len(s)):
+            if s[j] == "{": d += 1
+            elif s[j] == "}":
+                d -= 1
+                if d == 0:
+                    return s[idx + 1 : j], j + 1
+        return "", idx + 1
+
+    def _count_cols(spec: str) -> int:
+        j, cols = 0, 0
+        while j < len(spec):
+            ch = spec[j]
+            if ch in "clrX":
+                cols += 1; j += 1
+            elif ch in "pmbpP" and j + 1 < len(spec) and spec[j + 1] == "{":
+                _, j = _extract_braced(spec, j + 1); cols += 1
+            elif ch in "@!>" and j + 1 < len(spec) and spec[j + 1] == "{":
+                _, j = _extract_braced(spec, j + 1)
+            elif ch == "*":
+                ns, ni = _extract_braced(spec, j + 1)
+                sub, j = _extract_braced(spec, ni)
+                if ns.isdigit():
+                    cols += int(ns) * _count_cols(sub)
+            else:
+                j += 1
+        return cols
+
+    tpos = 0
+    while True:
+        tm = re.search(r"\\begin\{(tabular|longtable)\}\{", text[tpos:])
+        if not tm:
+            break
+        tenv = tm.group(1)
+        spec, bstart = _extract_braced(text, tpos + tm.end() - 1)
+        em = re.search(rf"\\end\{{{tenv}\}}", text[bstart:])
+        if not em:
+            break
+        tbody = text[bstart : bstart + em.start()]
+        tpos = bstart + em.end()
+        ncols = _count_cols(spec)
+        if ncols <= 0:
+            continue
+        for r in re.split(r"\\\\(?:\[[^\]]*\])?", tbody):
+            rc = "\n".join(re.sub(r"(?<!\\)%.*", "", ln_) for ln_ in r.splitlines())
+            for d in (r"\hline", r"\endfirsthead", r"\endhead", r"\toprule", r"\midrule", r"\bottomrule"):
+                rc = rc.replace(d, "")
+            rc = re.sub(r"\\caption\*?(?:\[[^\]]*\])?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", "", rc)
+            rc = re.sub(r"\\label\{[^}]*\}", "", rc).strip()
+            if not rc or r"\multicolumn" in rc:
+                continue
+            amps = len(re.findall(r"(?<!\\)&", rc))
+            if amps != ncols - 1:
+                rep.err(rel, line_of(text, bstart + max(0, tbody.find(r))),
+                        f"{tenv} row has {amps + 1} columns (expected {ncols}; check unescaped '&')")
+
     # --- unescaped special characters (outside math/table/tikz contexts)
     env_stack: list[str] = []
     in_inline_math = False
@@ -157,7 +215,7 @@ def check_file(path: Path, root: Path, rep: Report, labels: dict, refs: list, ci
         in_math_env = any(e in MATH_ENVS for e in env_stack)
         # remove arguments where specials are legal or irrelevant
         clean = re.sub(r"\\(?:label|ref|pageref|autoref|cite|input|includegraphics|url|href|detokenize|usetikzlibrary|usepackage|"
-                       r"hypersetup|IfFileExists|nameref|eqref|cref|imgslot|bibliography|bibliographystyle)\*?(?:\[[^\]]*\])?\{[^}]*\}", " ", ltxt)
+                       r"hypersetup|IfFileExists|nameref|eqref|cref|imgslot|code|bibliography|bibliographystyle)\*?(?:\[[^\]]*\])?\{[^}]*\}", " ", ltxt)
         clean = re.sub(r"#\d", " ", clean)
         clean = re.sub(r"\\\\|\\&|\\%|\\#|\\_|\\\$|\\\{|\\\}", " ", clean)
         clean = re.sub(r"\$\$.*?\$\$|\$[^$]*\$|\\\(.*?\\\)|\\\[.*?\\\]", " ", clean)

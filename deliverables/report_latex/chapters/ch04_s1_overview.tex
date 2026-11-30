@@ -24,13 +24,13 @@ possibilities.
 \subsection{Overall Architecture}
 
 Figure~\ref{fig:c4-architecture} shows the architecture. The rover sends telemetry and images to the backend and receives switch state in the
-response. The Android application talks to the backend for everything except driving, which goes directly from the phone to the rover. The
-backend stores data in PostgreSQL with pgvector, hosts the embedding model and relays chat and diagnosis requests to the agents. The agents read the
-farm data through five read-only database views, call their models and external services, and return structured, display-ready responses.
+response. The Android application talks exclusively to the backend over REST and SSE, including driving and rover state, which the backend proxies over private LAN to port 82 with the control key held server-side. The
+backend stores data in PostgreSQL with pgvector (managed via Alembic and Row-Level Security), hosts the \texttt{EmbeddingGemma-300M} server and relays chat and diagnosis requests to the agents. The agents read the
+farm data through five read-only, RLS-protected database views, call their models and external services, and return structured, display-ready responses.
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_architecture}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_architecture}
 \caption{Overall architecture of GAIA.}
 \label{fig:c4-architecture}
 \end{figure}
@@ -44,7 +44,7 @@ the same Wi-Fi network or hotspot.
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_deployment}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_deployment}
 \caption{Deployment of GAIA on three machines and the rover.}
 \label{fig:c4-deployment}
 \end{figure}
@@ -58,15 +58,15 @@ Table~\ref{tab:c4-comm} lists every connection between the parts.
 \caption{Communication between the parts of GAIA.}
 \label{tab:c4-comm}
 \small
-\begin{tabular}{|P{2.5cm}|P{2.5cm}|P{2.8cm}|P{2.6cm}|P{2.4cm}|}
+\begin{tabular}{|P{2.1cm}|P{2.2cm}|P{2.7cm}|P{2.5cm}|P{2.5cm}|}
 \hline
 \textbf{From} & \textbf{To} & \textbf{Protocol} & \textbf{Authentication} & \textbf{Content}\\\hline
 Nano & ESP32-CAM & UART, 9600 baud, JSON lines & wiring & telemetry, commands\\\hline
 ESP32-CAM & Backend & HTTP POST/GET & device key header & telemetry, preview and capture JPEGs\\\hline
-Phone & Backend & REST and SSE, JSON & JWT (admin token for admin) & everything except driving\\\hline
-Phone & ESP32-CAM & HTTP, port 82 & control key header & joystick, state, obstacle distance\\\hline
-Backend & Agents & REST, SSE & service key & chat, diagnosis, translation, trusted context\\\hline
-Agents & PostgreSQL & SQL over TCP & read-only role & five views\\\hline
+Phone & Backend (:8000) & REST and SSE, JSON & JWT (admin token for admin) & auth, home, ask, diagnose, proxied drive\\\hline
+Backend & ESP32-CAM (:82) & HTTP POST/GET (RFC1918 guard) & control key header (server-side) & joystick, stop, obstacle threshold, state\\\hline
+Backend & Agents (:8010) & REST, SSE & service token + request ID & chat, diagnosis, translation, trusted context\\\hline
+Agents & PostgreSQL & SQL over TCP & read-only role + RLS GUC & five views (transaction \texttt{set\_config})\\\hline
 Agents & Backend & REST & service key & query embeddings only\\\hline
 Backend & Embedding server & OpenAI-compatible REST & local & chunk and query vectors\\\hline
 Agents & Model servers & OpenAI-compatible REST & key or none & chat, vision, tool calling\\\hline

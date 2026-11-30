@@ -9,7 +9,7 @@
 #>
 param(
     [int]$Port = 8010,
-    [string]$BindHost = "0.0.0.0",
+    [string]$BindHost = "127.0.0.1",
     [switch]$Foreground,
     [int]$WaitSeconds = 60
 )

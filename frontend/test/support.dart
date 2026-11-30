@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:gaia_farm/core/drive/joystick_mixer.dart';
 import 'package:gaia_farm/core/theme/app_theme.dart';
 import 'package:gaia_farm/l10n/app_localizations.dart';
 import 'package:gaia_farm/models/account.dart';
@@ -10,6 +11,7 @@ import 'package:gaia_farm/models/chat.dart';
 import 'package:gaia_farm/models/diagnosis.dart';
 import 'package:gaia_farm/models/farm_data.dart';
 import 'package:gaia_farm/services/api_exceptions.dart';
+import 'package:gaia_farm/services/control_client.dart';
 import 'package:gaia_farm/services/gaia_api.dart';
 import 'package:gaia_farm/state/app_settings.dart';
 import 'package:gaia_farm/state/session_controller.dart';
@@ -47,6 +49,14 @@ class FakeApi implements GaiaApi {
   ({String username, String password})? lastComplete;
   OtpIssue? nextOtpIssue;
   final List<Map<String, bool>> switchCalls = [];
+  final List<DriveCommand> driveCalls = [];
+  final List<int> obstacleConfigCalls = [];
+  final List<String> roverProxyPaths = [];
+  double? liveDistanceCm = 200;
+  int? liveAgeMs = 100;
+  bool liveDriving = false;
+  bool roverProxyUnreachable = false;
+  int roverStopFailures = 0;
   bool signedOut = false;
   bool hasTokens = false;
 
@@ -136,6 +146,44 @@ class FakeApi implements GaiaApi {
 
   @override
   Future<Uint8List?> roverPreview() async => previewBytes;
+
+  @override
+  Future<void> roverDrive(DriveCommand command) async {
+    roverProxyPaths.add('POST /api/v1/rover/drive');
+    if (roverProxyUnreachable) throw const ApiException(ApiErrorKind.network);
+    driveCalls.add(command);
+  }
+
+  @override
+  Future<void> roverStop() async {
+    roverProxyPaths.add('POST /api/v1/rover/stop');
+    if (roverProxyUnreachable) throw const ApiException(ApiErrorKind.network);
+    if (roverStopFailures > 0) {
+      roverStopFailures--;
+      throw const ApiException(ApiErrorKind.server, statusCode: 502);
+    }
+  }
+
+  @override
+  Future<RoverLiveState> roverState() async {
+    roverProxyPaths.add('GET /api/v1/rover/state');
+    if (roverProxyUnreachable) throw const ApiException(ApiErrorKind.network);
+    return RoverLiveState(
+      distanceCm: liveDistanceCm,
+      obstacle: false,
+      driving: liveDriving,
+      left: 0,
+      right: 0,
+      ageMs: liveAgeMs,
+    );
+  }
+
+  @override
+  Future<void> roverSetObstacleCm(int cm) async {
+    roverProxyPaths.add('POST /api/v1/rover/config');
+    if (roverProxyUnreachable) throw const ApiException(ApiErrorKind.network);
+    obstacleConfigCalls.add(cm.clamp(5, 100));
+  }
 
   @override
   Stream<ChatEvent> chatStream({String? sessionId, required String message}) =>

@@ -289,8 +289,19 @@ class Diagnosis(Base):
     chunk_id: Mapped[str | None] = mapped_column(sa.String(36), nullable=True)
     # request context kept so the background task needs no extra input
     request: Mapped[dict] = mapped_column(JSONB, default=dict)
+    idempotency_key: Mapped[str | None] = mapped_column(sa.String(128), nullable=True)
 
-    __table_args__ = (sa.Index("ix_diagnoses_farm_created", "farm_id", "created_at"),)
+    __table_args__ = (
+        sa.Index("ix_diagnoses_farm_created", "farm_id", "created_at"),
+        sa.Index(
+            "uq_diagnoses_user_farm_idem",
+            "user_id",
+            "farm_id",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=idempotency_key.isnot(None),
+        ),
+    )
 
 
 class ChatSession(Base):

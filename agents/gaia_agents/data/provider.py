@@ -216,10 +216,18 @@ class PostgresViewProvider:
         if self._engine is not None:
             self._engine.dispose()
 
-    def _run(self, fn):
+    def _run(self, fn, farm_id: str | None = None):
         try:
             with self.engine.connect() as conn:
-                return fn(conn)
+                try:
+                    if farm_id:
+                        conn.execute(
+                            sa.text("SELECT set_config('app.current_farm_id', :fid, true)"),
+                            {"fid": str(farm_id)},
+                        )
+                    return fn(conn)
+                finally:
+                    conn.rollback()
         except (FarmDataUnavailable, FarmDataError, RangeError):
             raise
         except DBAPIError as exc:
@@ -307,14 +315,15 @@ class PostgresViewProvider:
                 agg = conn.execute(_SQL_WIN_AGG, p).mappings().one()
                 if agg["n"]:
                     win_n = int(agg["n"])
-                    f = conn.execute(_SQL_WIN_FIRST, p).mappings().one()
-                    l = conn.execute(_SQL_WIN_LAST, p).mappings().one()
+                    first_row = conn.execute(_SQL_WIN_FIRST, p).mappings().one()
+                    last_row = conn.execute(_SQL_WIN_LAST, p).mappings().one()
                     mn = conn.execute(_SQL_WIN_MIN, p).mappings().one()
                     mx = conn.execute(_SQL_WIN_MAX, p).mappings().one()
                     segments.append({
                         "n": win_n, "s": float(agg["s"]), "ss": float(agg["ss"]),
                         "min": (float(mn["v"]), mn["ts"]), "max": (float(mx["v"]), mx["ts"]),
-                        "first": (float(f["v"]), f["ts"]), "last": (float(l["v"]), l["ts"]),
+                        "first": (float(first_row["v"]), first_row["ts"]),
+                        "last": (float(last_row["v"]), last_row["ts"]),
                     })
                     tail_from = agg["last_end"]
             head_end = min(a, end)
@@ -332,7 +341,7 @@ class PostgresViewProvider:
             out["windows"] = win_n
             return out
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def series(self, farm_id: str, sensor: str, start: datetime, end: datetime, resolution: str = "auto") -> dict:
         """Bucketed series (<= ~120 points): windows binned, plus raw for the open tail."""
@@ -378,7 +387,7 @@ class PostgresViewProvider:
             ]
             return {"bucket_seconds": bucket, "points": points}
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def latest(self, farm_id: str, sensor: str, now: datetime | None = None, lookback_days: int = 30) -> dict | None:
         now = now or datetime.now(timezone.utc)
@@ -393,7 +402,7 @@ class PostgresViewProvider:
             ts, val, src = max(cands, key=lambda c: c[0])
             return {"value": val, "ts": iso(ts), "source": src}
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def raw_rows(self, farm_id: str, sensor: str, start: datetime, end: datetime, limit: int | None = None) -> list[dict]:
         cap = min(limit or self.row_cap, self.row_cap)
@@ -403,7 +412,7 @@ class PostgresViewProvider:
                                                 "cap": cap}).mappings().all()
             return [{"ts": iso(r["ts"]), "value": float(r["value"])} for r in rows]
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     # -- coverage -----------------------------------------------------------------
     def coverage_buckets(self, farm_id: str, sensors: list[str], start: datetime, end: datetime) -> list[dict]:
@@ -416,7 +425,7 @@ class PostgresViewProvider:
                 raise RangeError("coverage range too large; narrow the period")
             return [dict(r) for r in rows]
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     @staticmethod
     def coverage_segments(rows: list[dict], bucket_minutes: int = BUCKET_MINUTES) -> dict[str, list[dict]]:
@@ -455,7 +464,7 @@ class PostgresViewProvider:
                 })
             return out
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     # -- knowledge ----------------------------------------------------------------
     @staticmethod
@@ -480,7 +489,7 @@ class PostgresViewProvider:
             rows = conn.execute(sql, {"farm_id": farm_id, "q": query, "k": min(k, 20), **params}).mappings().all()
             return [{**self._chunk(r), "score": float(r["score"])} for r in rows]
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def knowledge_vector(self, farm_id: str, qvec: list[float], source_types: list[str] | None = None,
                          start: datetime | None = None, end: datetime | None = None, k: int = 8,
@@ -500,7 +509,7 @@ class PostgresViewProvider:
             rows = conn.execute(sql, {"farm_id": farm_id, "qvec": vec, "k": min(k, 20), **params}).mappings().all()
             return [{**self._chunk(r), "score": float(r["score"])} for r in rows]
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def knowledge_in_period(self, farm_id: str, source_types: list[str], start: datetime, end: datetime,
                             k: int = 8) -> list[dict]:
@@ -514,7 +523,7 @@ class PostgresViewProvider:
             rows = conn.execute(sql, {"farm_id": farm_id, "k": min(k, 20), **params}).mappings().all()
             return [self._chunk(r) for r in rows]
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def knowledge_recent(self, farm_id: str, source_types: list[str], k: int = 5) -> list[dict]:
         sql = sa.text(
@@ -526,7 +535,7 @@ class PostgresViewProvider:
             rows = conn.execute(sql, {"farm_id": farm_id, "st": list(source_types), "k": min(k, 20)}).mappings().all()
             return [self._chunk(r) for r in rows]
 
-        return self._run(go)
+        return self._run(go, farm_id=farm_id)
 
     def lexical_ready(self) -> bool:
         try:

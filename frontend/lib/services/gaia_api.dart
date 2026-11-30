@@ -1,10 +1,12 @@
 import 'dart:typed_data';
 
+import '../core/drive/joystick_mixer.dart';
 import '../models/account.dart';
 import '../models/admin.dart';
 import '../models/chat.dart';
 import '../models/diagnosis.dart';
 import '../models/farm_data.dart';
+import 'control_client.dart';
 
 /// Everything the app needs from the backend. Controllers depend on this interface only,
 /// so tests inject a fake and the real [ApiClient] stays a thin HTTP layer.
@@ -51,6 +53,10 @@ abstract class GaiaApi {
   Future<int> requestCapture();
   Future<CaptureStatus> captureStatus(int requestId);
   Future<Uint8List?> captureImage(int requestId);
+  Future<void> roverDrive(DriveCommand command);
+  Future<void> roverStop();
+  Future<RoverLiveState> roverState();
+  Future<void> roverSetObstacleCm(int cm);
 
   // --- chat ---
   Stream<ChatEvent> chatStream({String? sessionId, required String message});

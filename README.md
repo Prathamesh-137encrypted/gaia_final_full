@@ -9,20 +9,20 @@ Three independent parts, built from `docs/CONTRACTS.md` (the single interface co
 | `frontend/` | Flutter Android app: sign-up/sign-in, Home, Ask, Diagnose, Rover (joystick, obstacle alerts), Profile, Admin; 5 languages | the phone |
 | `firmware/` | Nano and ESP32-CAM sketches (from the tested sketches; drive code NOT yet run on hardware) | the rover |
 | `deliverables/` | project report (LaTeX), poster (LaTeX), measured results, notes | - |
-| `docs/` | `CONTRACTS.md`, `integration_checks/` | - |
+| `docs/` | `CONTRACTS.md`, [`FRONTEND_INTEGRATION.md`](docs/FRONTEND_INTEGRATION.md), `integration_checks/` | - |
 
 ```
 Rover --telemetry--> BACKEND <--REST/SSE-- Flutter app --drive (direct, port 82)--> Rover
                       |  ^
         REST + key    v  | /internal/v1/embed
-                    AGENTS --> llama.cpp (Qwen3-VL) / Gemini fallback;  reads 5 read-only DB views
+                    AGENTS --> Qwen3-VL-4B (llama.cpp/Ollama) / Gemini fallback + Hybrid Agent B (ConvNeXt + QLoRA); reads 5 RLS-scoped DB views
 ```
 
-## Run (details in each folder's README and in Appendix E of the report)
-1. Backend machine: PostgreSQL + pgvector, `python -m scripts.init_db`, embedding model (`scripts/start_embedding.ps1`), `uvicorn app.main:app --port 8000`.
-2. Agents machine: `scripts/setup_models.ps1`, `scripts/start_llama.ps1`, `scripts/start_agents.ps1`, `scripts/status.ps1`.
-3. Phone: `flutter run` (needs the Android toolchain); rover: flash `firmware/` (see `firmware/README.md`).
+## Run (Python 3.13.7; details in `backend/README.md`, `agents/README.md`, `docs/FRONTEND_INTEGRATION.md`)
+1. Backend machine: PostgreSQL + pgvector (`.\scripts\dev_postgres.ps1 -Action start`, native or Docker), `.venv\Scripts\alembic upgrade head`, `.venv\Scripts\python -m scripts.init_db`, embedding model (`scripts/start_embedding.ps1`), `uvicorn app.main:app --port 8000`.
+2. Agents machine (Python 3.13): install `requirements.txt` (+ `requirements-hybrid.txt` for CUDA/QLoRA Agent B), `scripts\start_llama.ps1` (defaults to `-GpuLayers 0` on 4 GB VRAM hosts), `scripts\start_agents.ps1`, `scripts\status.ps1`.
+3. Phone & submodule recovery: see `docs/FRONTEND_INTEGRATION.md`; rover: flash `firmware/` (see `firmware/README.md`).
 
-## Status (measured on the development machine)
-Backend 125 tests, agents 255 tests, app 137 tests (`flutter analyze` clean), plus integration checks (18 + 28) against real PostgreSQL and real HTTP servers. See `deliverables/RESULTS_MEASURED.md`.
-**Not verified:** live Qwen/Gemini behaviour, translation providers, the APK build and on-device behaviour, compiling and running the firmware (drive code never run on the rover), native-speaker review of hi/mr/ta/kn text.
+## Status (verified on Python 3.13.7 + RTX 3050 4 GB Laptop)
+Backend tests, Agents tests (including Ollama/hybrid/RLS suites), `integration_views.py`, `integration_http.py`, live `Backend -> Agent A (Qwen3-VL-4B -ngl 0) -> Postgres`, and live `Backend -> Agent B (ConvNeXt-Tiny + Qwen3-VL-2B QLoRA CUDA)` all verified against isolated Docker PostgreSQL (`gaia-unified-postgres:54329`).
+**Remaining external dependencies:** live Flutter Android app build/E2E (awaiting nested `frontend/` repo URL/bundle), live Gemini/Bhashini cloud API credentials, real ESP32/Nano hardware drive testing, and native-speaker review of hi/mr/ta/kn templates.

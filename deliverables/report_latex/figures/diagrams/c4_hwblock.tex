@@ -1,16 +1,16 @@
 \scaledtikz{\begin{tikzpicture}
-\node[dbox,text width=26mm] (bat) at (0,0) {\textbf{Logic battery}\\\placeholder{type, capacity}};
-\node[box,text width=26mm] (reg) at (4.6,0) {\textbf{5 V regulator}};
-\node[gbox,text width=30mm] (esp) at (9.4,0) {\textbf{ESP32-CAM}\\Wi-Fi, camera,\\HTTP servers};
-\node[gbox,text width=30mm] (nano) at (9.4,-3.6) {\textbf{Arduino Nano}\\sensors, MOSFETs,\\motor control};
-\node[dbox,text width=26mm] (mbat) at (0,-8.6) {\textbf{Motor battery}\\\placeholder{type, capacity}};
-\node[box,text width=26mm] (drv) at (4.6,-8.6) {\textbf{L298N}\\dual H-bridge};
-\node[gbox,text width=26mm] (mot) at (4.6,-11.4) {\textbf{2 BO motors}\\left and right};
-\node[dsh,text width=28mm] (net) at (15.2,1.6) {\textbf{Phone, backend}\\(Wi-Fi network)};
-\node[box,text width=28mm] (dht) at (15.2,-0.9) {\textbf{DHT11}\\temperature, humidity\\(always on)};
-\node[box,text width=28mm] (mq) at (15.2,-3.2) {\textbf{MQ-5, MQ-6}\\via P-MOSFET\\switches};
-\node[box,text width=28mm] (soil) at (15.2,-5.5) {\textbf{Soil probe}\\analog};
-\node[box,text width=28mm] (us) at (15.2,-7.6) {\textbf{HC-SR04}\\obstacle distance};
+\node[box,text width=28mm] (bat) at (0,0) {\textbf{Logic pack}\\2S 18650 Li-ion\\+ rocker switch};
+\node[box,text width=28mm] (reg) at (4.8,0) {\textbf{LM2596S Buck}\\5 V regulator};
+\node[gbox,text width=30mm] (esp) at (9.6,0) {\textbf{ESP32-CAM}\\Wi-Fi, camera,\\HTTP :80/:81/:82};
+\node[gbox,text width=30mm] (nano) at (9.6,-3.6) {\textbf{Arduino Nano}\\sensors, MOSFETs,\\motor control};
+\node[box,text width=28mm] (mbat) at (0,-8.6) {\textbf{Motor pack}\\2S 18650 Li-ion\\(dual-holder rail)};
+\node[box,text width=28mm] (drv) at (4.8,-8.6) {\textbf{L298N}\\dual H-bridge};
+\node[gbox,text width=28mm] (mot) at (4.8,-11.4) {\textbf{2 BO motors}\\+ rear caster};
+\node[dsh,text width=30mm] (net) at (15.4,1.6) {\textbf{Backend (:8000)}\\proxy + Wi-Fi LAN};
+\node[box,text width=28mm] (dht) at (15.4,-0.9) {\textbf{DHT11}\\temperature, humidity\\(always on)};
+\node[box,text width=28mm] (mq) at (15.4,-3.2) {\textbf{MQ-5, MQ-6}\\via P-MOSFET\\switches};
+\node[box,text width=28mm] (soil) at (15.4,-5.5) {\textbf{2-prong probe}\\analog soil};
+\node[box,text width=28mm] (us) at (15.4,-7.6) {\textbf{HC-SR04}\\obstacle distance};
 \draw[arr] (bat) -- (reg);
 \draw[arr] (reg) -- (esp);
 \draw[arr] (reg.south) |- ([yshift=2mm]nano.west);

@@ -2,16 +2,17 @@
 \chapter*{Appendix E: Configuration and Run Guide}
 \addcontentsline{toc}{chapter}{Appendix E: Configuration and Run Guide}
 
-\section*{E.1 Backend Configuration (\texttt{backend/.env})}
+\section*{E.1 Backend Configuration (\texorpdfstring{\texttt{backend/.env}}{backend/.env})}
 
-\begin{longtable}{|P{4.6cm}|P{8.0cm}|}
+\footnotesize
+\begin{longtable}{|P{4.8cm}|P{7.8cm}|}
 \caption{Backend environment variables.}\\
 \hline
 \textbf{Variable} & \textbf{Meaning (default or example)}\\\hline\endfirsthead
 \hline
 \textbf{Variable} & \textbf{Meaning (default or example)}\\\hline\endhead
 \texttt{GAIA\_ENV} & dev, test or prod; prod disables the fake embedder and the automatic schema creation\\\hline
-\texttt{DATABASE\_URL} & PostgreSQL connection, for example \texttt{postgresql+psycopg://user:pass@host:5432/gaia}\\\hline
+\texttt{DATABASE\_URL} & PostgreSQL connection, for example \code{postgresql+psycopg://user:pass@host:5432/gaia}\\\hline
 \texttt{AGENT\_READER\_PASSWORD} & password of the read-only role used by the agents (required in production)\\\hline
 \texttt{JWT\_SECRET} & long random secret for tokens and for the derived control key\\\hline
 \texttt{ADMIN\_USERNAME}, \texttt{ADMIN\_PASSWORD\_HASH} & administrator login; the hash is an argon2 hash\\\hline
@@ -20,7 +21,7 @@
 \texttt{AGENTS\_BASE\_URL}, \texttt{AGENTS\_SERVICE\_KEY} & address and key of the agent service; the key must equal the agents' \texttt{GAIA\_SERVICE\_KEY}\\\hline
 \texttt{AGENT\_REQUEST\_TIMEOUT\_S} & timeout of requests to the agents (240)\\\hline
 \texttt{EMBEDDING\_PROVIDER} & \texttt{llamacpp} or \texttt{fake} (fake only for development and tests)\\\hline
-\texttt{EMBEDDING\_BASE\_URL}, \texttt{EMBEDDING\_MODEL}, \texttt{EMBEDDING\_DIM} & embedding server (\texttt{http://127.0.0.1:11436/v1}), model alias, dimension (768)\\\hline
+\texttt{EMBEDDING\_BASE\_URL}, \texttt{EMBEDDING\_MODEL}, \texttt{EMBEDDING\_DIM} & embedding server (\code{http://127.0.0.1:11436/v1}), model alias, dimension (768)\\\hline
 \texttt{EMBEDDING\_DOC\_PREFIX}, \texttt{EMBEDDING\_QUERY\_PREFIX} & task prefixes of the embedding model (quoted, trailing space matters)\\\hline
 \texttt{DEVICE\_REQUIRE\_KEY}, \texttt{DEFAULT\_DEVICE\_ID} & require the device key (true); development fallback device\\\hline
 \texttt{MQ\_WARMUP\_SECONDS} & warm-up before gas readings are stored (120)\\\hline
@@ -30,9 +31,11 @@
 \texttt{DATA\_DIR}, \texttt{CORS\_ORIGINS}, \texttt{CHAT\_HISTORY\_MESSAGES}, \texttt{MAX\_UPLOAD\_MB} & data folder, allowed origins, messages sent as history (12), upload limit (12)\\\hline
 \end{longtable}
 
-\section*{E.2 Agents Configuration (\texttt{agents/.env})}
+\normalsize
+\section*{E.2 Agents Configuration (\texorpdfstring{\texttt{agents/.env}}{agents/.env})}
 
-\begin{longtable}{|P{5.2cm}|P{7.4cm}|}
+\footnotesize
+\begin{longtable}{|P{5.4cm}|P{7.2cm}|}
 \caption{Agent service environment variables.}\\
 \hline
 \textbf{Variable} & \textbf{Meaning (default or example)}\\\hline\endfirsthead
@@ -44,7 +47,7 @@
 \texttt{GAIA\_DB\_STATEMENT\_TIMEOUT\_MS}, \texttt{GAIA\_DB\_POOL\_SIZE}, \texttt{GAIA\_DB\_ROW\_CAP} & 5000, 3, 2000\\\hline
 \texttt{GAIA\_BACKEND\_URL} & backend address, used only for query embeddings\\\hline
 \texttt{GAIA\_LLM\_ROUTER\_MODE} & primary\_with\_fallback, primary\_only, fallback\_only or none\\\hline
-\texttt{GAIA\_LLM\_PRIMARY\_BASE\_URL}, \texttt{GAIA\_LLM\_PRIMARY\_MODEL} & llama.cpp server (\texttt{http://127.0.0.1:11435/v1}) and model label\\\hline
+\texttt{GAIA\_LLM\_PRIMARY\_BASE\_URL}, \texttt{GAIA\_LLM\_PRIMARY\_MODEL} & llama.cpp server (\code{http://127.0.0.1:11435/v1}) and model label\\\hline
 \texttt{GAIA\_LLM\_TIMEOUT\_S}, \texttt{GAIA\_LLM\_HEALTH\_TTL\_S} & model timeout (180) and health cache (15)\\\hline
 \texttt{GAIA\_VLM\_BASE\_URL}, \texttt{GAIA\_VLM\_MODEL} & optional separate vision server\\\hline
 \texttt{GAIA\_GEMINI\_API\_KEY}, \texttt{GAIA\_GEMINI\_MODEL} & optional fallback; the model identifier is never defaulted\\\hline
@@ -53,8 +56,12 @@
 \texttt{AZURE\_TRANSLATOR\_KEY}, \texttt{AZURE\_TRANSLATOR\_REGION}, \texttt{GOOGLE\_TRANSLATE\_API\_KEY}, \texttt{BHASHINI\_USER\_ID}, \texttt{BHASHINI\_API\_KEY} & translation provider credentials (commented out until needed)\\\hline
 \texttt{GAIA\_TRANSLATE\_CACHE\_TTL\_S} & translation cache lifetime (21600)\\\hline
 \texttt{GAIA\_SEARCH\_PROVIDER}, \texttt{TAVILY\_API\_KEY} & ddgs (default) or tavily\\\hline
-\texttt{GAIA\_VISION\_CLASSIFIER\_PATH} & optional image-classifier checkpoint folder; disabled when unset\\\hline
+\texttt{GAIA\_VISION\_MODE} & \texttt{auto}, \texttt{hybrid\_local} or \texttt{llamacpp\_vlm}\\\hline
+\texttt{GAIA\_VISION\_CLASSIFIER\_PATH} & Stage-1 ConvNeXt-Tiny checkpoint (\texttt{model.pt})\\\hline
+\texttt{GAIA\_HYBRID\_BASE\_MODEL\_ID}, \texttt{GAIA\_HYBRID\_ADAPTER\_DIR} & \code{unsloth/Qwen3-VL-2B-Instruct-bnb-4bit} and QLoRA adapter directory\\\hline
+\texttt{GAIA\_GPU\_CONCURRENCY} & single GPU semaphore bound (1)\\\hline
 \end{longtable}
+\normalsize
 
 \section*{E.3 Run Commands}
 
@@ -63,8 +70,9 @@
 cd backend
 python -m venv .venv ; .venv\Scripts\pip install -r requirements.txt
 copy .env.example .env                      # then edit the values
-.\scripts\dev_postgres.ps1 -Action start    # optional: throwaway development cluster
-.venv\Scripts\python -m scripts.init_db     # schema, views, read-only role
+.\scripts\dev_postgres.ps1 -Action start    # isolated pgvector container (port 54329)
+.venv\Scripts\alembic upgrade head          # apply baseline schema + RLS + views
+.venv\Scripts\python -m scripts.init_db     # provision gaia_agent_reader
 .venv\Scripts\python -m scripts.seed_dev    # optional: demo farmer + synthetic data
 .\scripts\start_embedding.ps1 -Model <gguf> -LlamaServer <llama-server.exe>
 .venv\Scripts\uvicorn app.main:app --host 0.0.0.0 --port 8000
@@ -75,7 +83,7 @@ copy .env.example .env                      # then edit the values
 cd agents
 python -m venv .venv ; .venv\Scripts\pip install -r requirements.txt
 copy .env.example .env                      # then edit the values
-.\scripts\setup_models.ps1                  # fetch the model files (confirm the repository first)
+.\scripts\setup_models.ps1                  # fetch GGUF + QLoRA weights
 .\scripts\start_llama.ps1 -LlamaServer <llama-server.exe>
 .\scripts\start_agents.ps1
 .\scripts\status.ps1
@@ -85,14 +93,14 @@ copy .env.example .env                      # then edit the values
 \begin{lstlisting}
 cd frontend
 flutter pub get
-flutter run                                  # a connected Android phone
-flutter analyze ; flutter test               # static analysis and tests
+flutter build apk --dart-define=GAIA_BASE_URL=http://<LAN_IP>:8000
+flutter analyze ; flutter test               # static analysis and 137 tests
 \end{lstlisting}
 For the rover, flash the two sketches as described in Appendix~D.
 
 \noindent\textbf{Tests:}
 \begin{lstlisting}
-cd backend ; .venv\Scripts\python -m pytest -q     # 125 tests, needs PostgreSQL + pgvector
-cd agents  ; .venv\Scripts\python -m pytest -q     # 255 tests
-cd frontend ; flutter test                          # 137 tests
+cd backend ; .venv\Scripts\python -m pytest -q     # 131 tests (PostgreSQL + pgvector)
+cd agents  ; .venv\Scripts\python -m pytest -q     # 267 tests (real PG RLS + Hybrid)
+cd frontend ; flutter test                          # 137 tests (535 total)
 \end{lstlisting}

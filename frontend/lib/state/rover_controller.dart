@@ -10,17 +10,14 @@ import '../services/api_exceptions.dart';
 import '../services/control_client.dart';
 import '../services/gaia_api.dart';
 
-typedef ControlFactory = ControlClient Function(ControlInfo info);
-
-/// Rover tab: backend status + preview, direct driving, obstacle alerts, switches and capture.
+/// Rover tab: backend status + preview, authenticated proxy driving, obstacle alerts, switches and capture.
 ///
-/// Driving and the obstacle readout talk to the rover itself (`control.url`, port 82) because the
-/// backend's 1 s telemetry loop is too slow for a joystick. Whenever the tab is left, the app is
-/// paused or the controller is disposed, a stop command is sent.
+/// Driving and obstacle live-state go through the authenticated Backend proxy (`/api/v1/rover/*`)
+/// so `X-Control-Key` never leaves the server. Whenever the tab is left, the app is paused or the
+/// controller is disposed, a stop command is sent.
 class RoverController extends ChangeNotifier {
   RoverController({
     required this.api,
-    ControlFactory? controlFactory,
     this.onDanger,
     DateTime Function()? clock,
     this.statusInterval = const Duration(seconds: 3),
@@ -30,12 +27,9 @@ class RoverController extends ChangeNotifier {
     this.captureInterval = const Duration(seconds: 1),
     this.stopAttempts = 3,
     this.stopRetryDelay = const Duration(milliseconds: 150),
-  })  : _controlFactory = controlFactory ??
-            ((i) => ControlClient(baseUrl: i.url, key: i.key)),
-        _now = clock ?? DateTime.now;
+  }) : _now = clock ?? DateTime.now;
 
   final GaiaApi api;
-  final ControlFactory _controlFactory;
   final DateTime Function() _now;
 
   /// Haptic/sound hook fired when the alert rises into the red tier.
@@ -68,8 +62,6 @@ class RoverController extends ChangeNotifier {
   Uint8List? captureBytes;
 
   // --- internals ---
-  ControlClient? _client;
-  ControlInfo? _info;
   DateTime? _liveAt;
   DateTime? _statusAt;
   int _liveFailures = 0;
@@ -91,11 +83,11 @@ class RoverController extends ChangeNotifier {
 
   bool get hasDevice => status?.hasDevice ?? false;
 
-  /// Driving works only while the phone can reach the rover's own server.
-  bool get canDrive => _client != null && controlReachable;
+  /// Driving works while Backend reports proxied rover control available and reachable.
+  bool get canDrive => (status?.control?.available ?? false) && controlReachable;
   bool get isHeld => _held;
 
-  /// True when the status loaded but gives no way to reach the rover directly.
+  /// True when the status loaded but gives no way to reach the rover.
   bool get needsRoverNetwork => status != null && status!.hasDevice && !canDrive;
 
   bool switchOn(String key) =>
@@ -142,10 +134,9 @@ class RoverController extends ChangeNotifier {
     _previewTimer?.cancel();
     _liveTimer?.cancel();
     _driveTimer?.cancel();
-    final c = _client;
-    if (c != null) {
+    if (status?.control?.available ?? false) {
       // Best effort: never leave the rover moving because a screen went away.
-      unawaited(c.stop().catchError((Object _) {}).whenComplete(c.close));
+      unawaited(api.roverStop().catchError((Object _) {}));
     }
     super.dispose();
   }
@@ -173,7 +164,7 @@ class RoverController extends ChangeNotifier {
       status = s;
       _statusAt = _now();
       error = null;
-      _syncClient(s.control);
+      _syncControl(s.control);
       if (!_directFresh) _refreshAlert(fresh: true);
     } on ApiException catch (e) {
       error = e.isNetwork ? 'network' : 'generic';
@@ -200,15 +191,14 @@ class RoverController extends ChangeNotifier {
   }
 
   Future<void> _pollLive() async {
-    final c = _client;
-    if (c == null) {
+    if (!(status?.control?.available ?? false)) {
       _refreshAlert(fresh: false);
       return;
     }
     if (_liveBusy) return;
     _liveBusy = true;
     try {
-      final st = await c.state();
+      final st = await api.roverState();
       live = st;
       _liveAt = _now();
       _liveFailures = 0;
@@ -224,16 +214,16 @@ class RoverController extends ChangeNotifier {
     }
   }
 
-  void _syncClient(ControlInfo? info) {
-    if (info == _info) return;
-    _client?.close();
-    _info = info;
-    _client = info == null ? null : _controlFactory(info);
-    _liveFailures = 0;
-    controlReachable = info != null;
-    if (info == null) {
+  void _syncControl(ControlInfo? info) {
+    if (info == null || !info.available) {
+      _liveFailures = 0;
+      controlReachable = false;
       live = null;
       _liveAt = null;
+      return;
+    }
+    if (!controlReachable && _liveFailures == 0) {
+      controlReachable = true;
     }
   }
 
@@ -323,11 +313,10 @@ class RoverController extends ChangeNotifier {
   }
 
   void _sendDrive({bool force = false}) {
-    final c = _client;
-    if (!_held || c == null) return;
+    if (!_held || !(status?.control?.available ?? false)) return;
     final allowed = _limiter.tryAcquire(_now());
     if (!allowed && !force) return;
-    c.drive(_command).catchError((Object _) {
+    api.roverDrive(_command).catchError((Object _) {
       if (!driveError) {
         driveError = true;
         _notify();
@@ -336,11 +325,10 @@ class RoverController extends ChangeNotifier {
   }
 
   Future<void> _sendStop() async {
-    final c = _client;
-    if (c == null) return;
+    if (!(status?.control?.available ?? false)) return;
     for (var i = 0; i < stopAttempts; i++) {
       try {
-        await c.stop();
+        await api.roverStop();
         driveError = false;
         return;
       } on ApiException {
@@ -353,10 +341,9 @@ class RoverController extends ChangeNotifier {
 
   /// Returns false when the rover can't be reached.
   Future<bool> setObstacleStop(int cm) async {
-    final c = _client;
-    if (c == null) return false;
+    if (!(status?.control?.available ?? false)) return false;
     try {
-      await c.setObstacleCm(cm);
+      await api.roverSetObstacleCm(cm);
       obstacleStopCm = cm.clamp(5, 100);
       _notify();
       return true;

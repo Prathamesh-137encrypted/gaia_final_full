@@ -20,3 +20,9 @@ agents/models/
 frontend/build/
 frontend/.dart_tool/
 frontend/android/local.properties
+frontend/.flutter-plugins
+
+# scratch exports & raw heavy media (report/poster figures are stored optimized under report_latex/figures and poster_latex/figures)
+agents/sendchatgpt/
+agents/sendchatgpt.zip
+deliverables/Final Rover + Mobile APplication  photo_video/

@@ -1,0 +1,11 @@
+# Agent B Hybrid Vision + QLoRA CUDA runtime stack (verified on Python 3.13.7 with LangGraph stack).
+--extra-index-url https://download.pytorch.org/whl/cu118
+torch==2.7.1+cu118
+torchvision==0.22.1+cu118
+transformers==5.5.4
+peft==0.22.0
+bitsandbytes==0.50.2
+accelerate==1.16.0
+qwen-vl-utils==0.0.14
+safetensors==0.7.0
+scipy==1.17.1

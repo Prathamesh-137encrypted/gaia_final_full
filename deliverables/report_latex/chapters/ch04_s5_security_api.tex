@@ -27,14 +27,14 @@ Password reset reuses exactly the same steps for an existing farmer, and the res
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_otp_state}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_otp_state}
 \caption{States of a sign-up (or reset) request.}
 \label{fig:c4-otp-state}
 \end{figure}
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_callflow_signup}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_callflow_signup}
 \caption{Sequence of sign-up, administrator approval, SMS and activation.}
 \label{fig:c4-callflow-signup}
 \end{figure}
@@ -49,18 +49,15 @@ needs only the administrator's phone, and adds a useful human step: for an appli
 The administrator's username and an argon2 password hash are set in the backend's environment (a plain password is accepted only as a development convenience when no hash is set). The administrator logs in from the application and receives a short-lived admin token that is kept in memory only, never on disk.
 Five failed attempts in fifteen minutes lock the admin login. Because the admin entry is part of the same application that farmers install, nothing secret is in the application: every admin endpoint checks the admin token on the backend, and a farmer's token is refused.
 
-\subsection{Rover Security}
+\subsection{Rover Security and Authenticated Proxy}
 
-Each rover has a \emph{device key}, shown once when the administrator registers it and stored only as a hash. The rover sends it in a header with every telemetry post, image upload and command poll, and the backend resolves it to the rover and its farm. Driving uses a second secret, the \emph{control key}, which the ESP32 checks on every drive, stop, configuration and state request. It is derived by the backend from its secret and the device identifier (a keyed hash), so it need not be stored, and
-it is shown to the farm's owner in the application and to the administrator at registration. Both keys travel over plain HTTP on the local network, which is acceptable for a prototype and not for a hostile network.
+Each rover has a \emph{device key}, shown once when the administrator registers it and stored only as a hash. The rover sends it in a header with every telemetry post, image upload and command poll, and the backend resolves it to the rover and its farm. Driving uses a second secret, the derived \emph{control key} (\texttt{X-Control-Key}), checked by the ESP32 on every drive, stop, configuration and state request. Crucially, the mobile application never holds or transmits raw device or control keys and never connects directly to port 82: \texttt{GET /api/v1/\allowbreak{}rover/status} omits raw keys and advertises only proxy availability, while \texttt{POST /api/v1/\allowbreak{}rover/drive}, \texttt{/stop}, \texttt{/config} and \texttt{GET /api/v1/\allowbreak{}rover/state} authenticate the farmer via JWT, verify farm ownership, restrict \texttt{device.last\_ip} to fresh RFC1918 private LAN addresses (preventing SSRF against loopback, metadata or public hosts), and inject \texttt{X-Control-Key} server-side. Development cleartext HTTP on Android is isolated strictly to \texttt{android/app/src/\allowbreak{}debug/AndroidManifest.xml}, keeping release builds HTTPS-only.
 
 \subsection{Access of the Agents to the Database}
 
-The agents read the database directly, but only through five views with a dedicated role that can read nothing else, cannot write, runs in read-only transactions, has a five-second statement timeout and at most five connections. No personal data (names, phone numbers) appears in the views.
-The language model never writes SQL: each tool builds its query from a fixed template with bound parameters, validates the sensor and statistic against allow-lists, clamps the time range and caps the number of rows.
+The agents read PostgreSQL only through five live views (\texttt{views.sql}) with the dedicated role \texttt{gaia\_agent\_reader} configured with \texttt{NOBYPASSRLS}, read-only transactions, a five-second statement timeout and a five-connection limit; no personal data (names, phone numbers) appears in any view. The language model never writes SQL: each tool builds its query from parameterized templates with allow-listed sensors and clamped row counts.
 
-\textbf{An honest limitation.} The farm filter of every agent query is applied in tool code from the trusted context. The database role itself can read the views of all farms, so a compromise of the agents machine would expose every farm's data. A per-request database setting would not change this, because a shared role can set any
-value. Hard tenant isolation would need a separate credential per farm or a service in front of the database; we document this limit and consider it acceptable for a demonstration with a handful of farmers.
+\textbf{Defense-in-depth tenant isolation.} Every query runs inside a transaction executing \texttt{set\_config} for the farm scope (\texttt{app.current\_farm\_id}), matched by both view predicates and PostgreSQL Row-Level Security (\texttt{rls.sql}) enabled across all five agent-exposed base tables. If the transaction GUC is unset, queries fail closed and return zero rows. Honestly documenting the residual trust boundary: because the agent service connects through one shared DB role, \texttt{app.current\_farm\_id} is a client-controlled transaction GUC and represents defense-in-depth rather than cryptographic isolation against a compromised agent host.
 
 \subsection{Privacy of Farm Data}
 
@@ -78,7 +75,7 @@ Figure~\ref{fig:c4-callflow-telemetry} shows how a frame travels from the Nano t
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_callflow_telemetry}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_callflow_telemetry}
 \caption{Sequence of telemetry ingestion and the periodic scheduler.}
 \label{fig:c4-callflow-telemetry}
 \end{figure}

@@ -236,9 +236,14 @@ def test_reader_can_select_all_five_views(scenario, reader):
     farm_id = scenario["farm"].id
     expected_min = {"agent_raw_telemetry_v": 1, "agent_sensor_windows_v": 1, "agent_sensor_coverage_v": 1,
                     "agent_rover_sessions_v": 1, "agent_knowledge_chunks_v": 1}
-    for view, n in expected_min.items():
-        rows = reader.execute(f"SELECT * FROM {view} WHERE farm_id = %s", (farm_id,)).fetchall()
-        assert len(rows) >= n, view
+    # Fail closed: without app.current_farm_id set, views must return zero rows to gaia_agent_reader
+    for view in expected_min:
+        assert reader.execute(f"SELECT count(*) FROM {view}").fetchone()[0] == 0, view
+    with reader.transaction():
+        reader.execute("SELECT set_config('app.current_farm_id', %s, true)", (farm_id,))
+        for view, n in expected_min.items():
+            rows = reader.execute(f"SELECT * FROM {view} WHERE farm_id = %s", (farm_id,)).fetchall()
+            assert len(rows) >= n, view
     # views never expose personal data
     for view in VIEW_COLUMNS:
         for banned in ("phone", "name", "username", "password_hash"):
@@ -261,15 +266,17 @@ def test_reader_is_read_only_and_cannot_touch_base_tables(scenario, reader):
     ):
         with pytest.raises(psycopg.errors.Error):
             reader.execute(stmt)
-    assert reader.execute("SELECT count(*) FROM agent_raw_telemetry_v WHERE farm_id = %s", (farm_id,)).fetchone()[0] == 1280
+    with reader.transaction():
+        reader.execute("SELECT set_config('app.current_farm_id', %s, true)", (farm_id,))
+        assert reader.execute("SELECT count(*) FROM agent_raw_telemetry_v WHERE farm_id = %s", (farm_id,)).fetchone()[0] == 1280
 
 
 def test_reader_role_settings(scenario, reader):
     assert reader.execute("SHOW statement_timeout").fetchone()[0] == "5s"
     assert reader.execute("SHOW default_transaction_read_only").fetchone()[0] == "on"
     row = scenario["db"].execute(sa.text(
-        "SELECT rolconnlimit, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname='gaia_agent_reader'")).one()
-    assert tuple(row) == (5, False, False, False)
+        "SELECT rolconnlimit, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls FROM pg_roles WHERE rolname='gaia_agent_reader'")).one()
+    assert tuple(row) == (5, False, False, False, False)
 
 
 def test_reader_statement_timeout_is_enforced(scenario, reader):
@@ -283,9 +290,11 @@ def test_reader_vector_and_lexical_queries_work_on_the_view(scenario, reader):
     from app.config import get_settings
     qvec = FakeEmbedder(get_settings()).embed(["humidity connection gap soil probe"], "query")[0]
     lit = "[" + ",".join(f"{x:.6f}" for x in qvec) + "]"
-    vec = reader.execute("SELECT id FROM agent_knowledge_chunks_v WHERE farm_id=%s AND embedding IS NOT NULL "
-                         "ORDER BY embedding <=> %s::vector LIMIT 3", (farm_id, lit)).fetchall()
-    assert len(vec) == 1
-    lex = reader.execute("SELECT id FROM agent_knowledge_chunks_v WHERE farm_id=%s AND tsv @@ plainto_tsquery('english', %s)",
-                         (farm_id, "humidity gap")).fetchall()
-    assert len(lex) == 1 and lex[0][0] == vec[0][0]
+    with reader.transaction():
+        reader.execute("SELECT set_config('app.current_farm_id', %s, true)", (farm_id,))
+        vec = reader.execute("SELECT id FROM agent_knowledge_chunks_v WHERE farm_id=%s AND embedding IS NOT NULL "
+                             "ORDER BY embedding <=> %s::vector LIMIT 3", (farm_id, lit)).fetchall()
+        assert len(vec) == 1
+        lex = reader.execute("SELECT id FROM agent_knowledge_chunks_v WHERE farm_id=%s AND tsv @@ plainto_tsquery('english', %s)",
+                             (farm_id, "humidity gap")).fetchall()
+        assert len(lex) == 1 and lex[0][0] == vec[0][0]

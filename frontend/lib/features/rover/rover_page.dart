@@ -490,7 +490,7 @@ Future<void> showRoverDetails(BuildContext context, RoverController c) {
               DetailRow('L / R', '${live.left} / ${live.right}'),
               if (live.ageMs != null) DetailRow(l10n.liveAge, '${live.ageMs} ms'),
             ],
-            if (s?.control != null) DetailRow('URL', s!.control!.url),
+            if (s?.control != null) DetailRow('Control', s!.control!.via),
           ],
         ),
       ),

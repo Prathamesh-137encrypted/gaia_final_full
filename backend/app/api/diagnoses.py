@@ -3,20 +3,20 @@
 from __future__ import annotations
 
 import io
-import shutil
 from datetime import timedelta
 from uuid import uuid4
 
 import sqlalchemy as sa
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..core.security import sha256_hex
-from ..core.timeutil import ensure_utc, iso, utcnow
-from ..db.models import CameraCommand, Diagnosis, Farm, User
+from ..core.timeutil import iso, utcnow
+from ..db.models import CameraCommand, Diagnosis, User
 from ..db.session import get_db, session_scope
 from ..gateway.agents import OK_STATUSES, AgentError, AgentsClient, get_agents_client
 from ..knowledge.chunks import build_diagnosis_chunk
@@ -84,10 +84,24 @@ def run_diagnosis(diagnosis_id: str, client: AgentsClient) -> None:
 async def create(
     background: BackgroundTasks, image: UploadFile | None = File(None), capture_request_id: int | None = Form(None),
     crop_hint: str | None = Form(None), lat: float | None = Form(None), lon: float | None = Form(None),
-    actions: str | None = Form(None), user: User = Depends(current_user), db: Session = Depends(get_db),
+    actions: str | None = Form(None), idempotency_key: str | None = Header(None, alias="Idempotency-Key"),
+    user: User = Depends(current_user), db: Session = Depends(get_db),
     client: AgentsClient = Depends(get_agents_client),
 ):
     farm = user_farm(db, user)
+    idem = idempotency_key.strip() if idempotency_key is not None else None
+    if idem == "":
+        idem = None
+    if idem is not None and len(idem) > 128:
+        raise HTTPException(422, "invalid_idempotency_key")
+    if idem is not None:
+        existing = db.scalars(
+            sa.select(Diagnosis).where(
+                Diagnosis.user_id == user.id, Diagnosis.farm_id == farm.id, Diagnosis.idempotency_key == idem
+            )
+        ).first()
+        if existing is not None:
+            return {"id": existing.id, "status": existing.status}
     if image is None and capture_request_id is None:
         raise HTTPException(422, "image_or_capture_required")
     act = [a.strip() for a in (actions or "diagnosis,farm_context,research").split(",") if a.strip()]
@@ -115,9 +129,22 @@ async def create(
                "gps": gps, "context": build_context(user, farm, request_id)}
     d = Diagnosis(id=did, farm_id=farm.id, user_id=user.id, image_path=str(path), sha256=sha256_hex(data),
                   source=source, crop_hint=(crop_hint or None), language=user.language, status="processing",
-                  request=payload)
+                  request=payload, idempotency_key=idem)
     db.add(d)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        path.unlink(missing_ok=True)
+        if idem is not None:
+            existing = db.scalars(
+                sa.select(Diagnosis).where(
+                    Diagnosis.user_id == user.id, Diagnosis.farm_id == farm.id, Diagnosis.idempotency_key == idem
+                )
+            ).first()
+            if existing is not None:
+                return {"id": existing.id, "status": existing.status}
+        raise
     background.add_task(run_diagnosis, did, client)
     return {"id": did, "status": "processing"}
 

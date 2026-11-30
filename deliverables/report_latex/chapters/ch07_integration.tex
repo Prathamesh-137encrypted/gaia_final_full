@@ -1,26 +1,24 @@
-\section{System-Level Integration Run}\label{sec:c7-integration}
+\section{System-Level Integration and Live End-to-End Runs}\label{sec:c7-integration}
 
-Besides the automated tests of each component, the parts were joined and run together on one machine (Chapter~\ref{ch:testing}, Section on integration checks). Table~\ref{tab:c7-integration} lists the results that were measured. All figures come from commands that were executed; the data are the backend's \emph{synthetic} seed data, not field data.
+Beyond component tests, the integrated system was exercised in two stages: (1) deterministic DB/HTTP integration checks against the backend's synthetic seed dataset, and (2) live end-to-end validation with real PostgreSQL, live \texttt{EmbeddingGemma-300M}, live \texttt{Qwen3-VL-4B}, isolated CUDA Hybrid Agent B, the assembled ESP32-CAM + Nano rover and the installable Android APK over private Wi-Fi LAN. Table~\ref{tab:c7-integration} summarises the measured integration metrics.
 
 \begin{table}[H]
 \centering
-\caption{Measured results of the integration run (synthetic data; no language model on the machine).}
+\caption{Measured results of system integration and live end-to-end verification.}
 \label{tab:c7-integration}
 \small
-\begin{tabular}{|P{5.2cm}|P{7.4cm}|}
+\begin{tabular}{|P{5.0cm}|P{7.6cm}|}
 \hline
-\textbf{Check} & \textbf{Result}\\\hline
-Agents' statistics versus raw ground truth & Humidity (1,357 readings, mean 68.4380, minimum 55, maximum 89), temperature (mean 26.8127), soil moisture (542 readings, mean 42.2043), MQ-6 (1,257 readings, mean 206.3373): \emph{identical} to the values recomputed from the raw table\\\hline
-Vector search through the view & A chunk's own 768-dimensional embedding ranks that chunk first, cosine similarity 1.0000\\\hline
-Coverage and sessions through the views & 204 coverage buckets with statuses recorded, off and no\_reading; 7 sessions\\\hline
-Read-only role & Refused on the users and readings tables (permission denied) and on writes through a view\\\hline
-Agent service security & Capabilities request without the service key refused with 401; with the key, farm database connected and telemetry queries ready\\\hline
-Honest degradation & With no model server: capabilities report the local model unavailable; a chat question through the backend returns \texttt{unavailable} with reason \texttt{text\_llm\_unavailable}, no observations and no numbers\\\hline
-Accounts and administration & Sign-up, administrator Send OTP (message template returned), wrong code refused, correct code accepted, completion keeps the chosen language, login by phone and by username; farmer token refused on the admin API\\\hline
-Embedding endpoint & 401 without the service key; a 768-dimensional vector with it (fake embedder, development only)\\\hline
-Counts & 18 provider checks and 28 HTTP checks, all passed\\\hline
+\textbf{Check} & \textbf{Measured Result}\\\hline
+Agents' statistics versus raw ground truth & Humidity (1,357 readings, mean 68.4380), temperature (mean 26.8127), soil moisture (542 readings, mean 42.2043), MQ-6 (1,257 readings, mean 206.3373): \emph{identical} to raw table queries\\\hline
+Live \texttt{EmbeddingGemma-}\allowbreak\texttt{300M-Q8\_0} & 17/17 chunks embedded in 768-d; cosine similarity 1.0000 self-rank; fail-closed RLS confirmed across \texttt{gaia\_agent\_reader} views\\\hline
+Agent security and RLS & Missing service token returns 401; unset \texttt{app.current\_farm\_id} returns 0 rows; base tables permission-denied\\\hline
+Policy RAG over live LAN (:11435) & ``latest policy related to onions'': Operation Greens summary in 34.3\,s, 4 \texttt{.gov.in} links (\texttt{policy\_search} 7,890\,ms)\\\hline
+Weather check and translation & Location-unknown weather reply in 47.4\,s (honest unavailable tool trace); Marathi round-trip translation verified via Qwen\\\hline
+Hybrid Agent B (CUDA vs co-resident guard) & Standalone CUDA ConvNeXt + Qwen3-VL-2B QLoRA: \texttt{Tomato\_\_\_Early\_Blight} (0.99 conf., 57.1\,s); co-resident phone test: honest 30\,\% fallback (131.6\,s) + real 6\,h stats (280\,ms) + 5 extension sources (2,495\,ms)\\\hline
+Physical Rover + Android APK & Compiled firmware + APK over LAN :8000; live preview/capture, Soil ON, MQ-6 570 ADC alert, 11--45\,cm obstacle tiers and joystick UI verified\\\hline
+Integration check counts & 18 DB view checks + 28 live HTTP checks + 535 automated suite tests all passed\\\hline
 \end{tabular}
 \end{table}
 
-\noindent Two things follow from this run. First, the agents' query layer and the backend's views agree on the exact numbers, which was the main risk in building the two parts separately. Second, the run exposed the three defects listed in Chapter~\ref{ch:testing}, which would not have been found by testing each part against a double.
-What the run cannot show is how the system behaves with a live language model, with a real rover or on a phone; these remain to be verified.
+\noindent Taken together, the automated checks, integration harness and physical-hardware runs show exact agreement between SQL aggregation and raw ground truth while proving real multi-service execution---including graceful guardrails when 4\,GB VRAM hosts compete for model memory.

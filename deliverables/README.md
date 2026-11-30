@@ -1,11 +1,11 @@
-# GAIA deliverables
+# GAIA Capstone Deliverables
 
-| Item | Where | Notes |
-|---|---|---|
-| Project report (LaTeX) | `report_latex/` and `GAIA_report_overleaf.zip` | upload the zip to Overleaf; see `report_latex/README.md`; images list in `report_latex/IMAGES_TO_ADD.md` |
-| Poster (LaTeX, ARCH E2 landscape) | `poster_latex/` and `GAIA_poster_overleaf.zip` | compile twice; see `poster_latex/README.md` |
-| Measured results behind the numbers | `RESULTS_MEASURED.md` | every figure in the report and poster comes from here or from the code |
-| Design notes (decisions and rationale) | `DESIGN_NOTES.md` | the rationale behind the architecture |
-| Static LaTeX checker | `tools/latex_lint.py` | used because no TeX engine was available locally |
-| Integration checks | `../docs/integration_checks/` | the two scripts behind the 18 + 28 checks |
-| Your inputs | `Title page & Certificate page (1) (1).docx`, `WhatsApp Image ... .jpeg` | cover/certificate layout and the poster reference |
+This folder holds the final Overleaf LaTeX projects, real hardware/mobile captures, APK build, and measurement logs for **GAIA**:
+
+- **`report_latex/`** — Full PCCOE B.Tech MDM (Generative AI) LaTeX report (`main.tex` -> `chapters/`, `frontmatter/`, `figures/` with 51 populated images + 16 TikZ diagrams, `references*.bib`).
+- **`poster_latex/`** — ARCH E2 landscape (`965.2 x 660.4 mm`) poster (`main.tex` -> `figures/` with 9 images + vector TikZ AI pipeline diagrams & GitHub QR code).
+- **`GAIA_report_overleaf.zip`** & **`GAIA_poster_overleaf.zip`** — Ready-to-upload Overleaf archives compiled with `pdfLaTeX`.
+- **`GAIA-Rover-Android-APK.zip`** — Compiled Android APK tested over private Wi-Fi LAN (`:8000`).
+- **`Final Rover + Mobile APplication  photo_video/`** — Original unresized camera photos, smartphone screenshots, and test video.
+- **`RESULTS_MEASURED.md`** & **`DESIGN_NOTES.md`** — Verified component/live test measurements and architectural notes.
+- **`tools/latex_lint.py`** — Static LaTeX/TikZ/reference/image integrity checker run before packaging.

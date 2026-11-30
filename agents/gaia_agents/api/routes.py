@@ -31,8 +31,17 @@ async def require_key(request: Request, services: Services = Depends(get_service
     if not key:
         raise HTTPException(503, "service_key_not_configured")
     auth = request.headers.get("authorization", "")
-    scheme, _, token = auth.partition(" ")
-    if scheme.lower() != "bearer" or not hmac.compare_digest(token.strip().encode(), key.encode()):
+    svc_hdr = request.headers.get("x-gaia-service-token")
+    scheme, _, bearer_tok = auth.partition(" ")
+    if auth and scheme.lower() != "bearer":
+        raise HTTPException(401, "invalid_service_key", headers={"WWW-Authenticate": "Bearer"})
+    has_bearer = scheme.lower() == "bearer" and bool(bearer_tok.strip())
+    has_svc = svc_hdr is not None and bool(svc_hdr.strip())
+    if not has_bearer and not has_svc:
+        raise HTTPException(401, "invalid_service_key", headers={"WWW-Authenticate": "Bearer"})
+    if has_bearer and not hmac.compare_digest(bearer_tok.strip().encode(), key.encode()):
+        raise HTTPException(401, "invalid_service_key", headers={"WWW-Authenticate": "Bearer"})
+    if has_svc and not hmac.compare_digest(svc_hdr.strip().encode(), key.encode()):
         raise HTTPException(401, "invalid_service_key", headers={"WWW-Authenticate": "Bearer"})
 
 
@@ -67,13 +76,14 @@ def _sse(event: str, data: dict) -> str:
 @router.post("/internal/v1/agent-a/chat", dependencies=[Depends(require_key)])
 async def agent_a_chat(req: ChatRequest, request: Request, services: Services = Depends(get_services)):
     timeout = services.settings.request_timeout_s
-    rid = req.request_id or req.context.request_id
+    rid = req.request_id or req.context.request_id or request.headers.get("x-request-id")
     if "text/event-stream" not in request.headers.get("accept", ""):
         try:
             result = await asyncio.wait_for(run_agent_a(services, req), timeout)
         except asyncio.TimeoutError:
             result = _timeout_response(req.language, rid)
-        return JSONResponse(result)
+        headers = {"X-Request-Id": rid} if rid else {}
+        return JSONResponse(result, headers=headers)
 
     async def stream() -> AsyncIterator[str]:
         queue: asyncio.Queue = asyncio.Queue()
@@ -131,7 +141,8 @@ async def agent_b_diagnose(image: UploadFile = File(...), payload: str = Form(..
             "request_id": body.request_id, "status": "error", "reason": "timeout", "language": body.language,
             "display": {"headline": i18n.t(body.language, "headline_error")},
             "details": {"warnings": ["timeout"]}}).model_dump()
-    return JSONResponse(result)
+    headers = {"X-Request-Id": body.request_id} if body.request_id else {}
+    return JSONResponse(result, headers=headers)
 
 
 @router.post("/internal/v1/translate", response_model=TranslateResponse, dependencies=[Depends(require_key)])

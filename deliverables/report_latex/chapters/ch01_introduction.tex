@@ -1,4 +1,4 @@
-﻿\chapter{Introduction}\label{ch:intro}
+\chapter{Introduction}\label{ch:intro}
 
 \section{Background}
 
@@ -6,8 +6,8 @@ Agriculture is the primary livelihood of a large part of the world's population,
 food production in developing economies such as India. These farmers work with limited technical resources and have little
 access to expert agronomic advice at the moment they need it. Crop-health problems such as fungal and bacterial diseases, pest
 damage and nutrient deficiencies are among the most damaging and unpredictable threats they face. The Food and Agriculture
-Organization (FAO) is commonly cited for yield losses of the order of 20--40\,\% worldwide from pests and diseases
-\placeholder{[add FAO reference]}, and the loss is larger when a problem is detected late.
+Organization (FAO) estimates that between 20 and 40\,\% of global crop production is lost annually to pests and diseases
+\cite{fao2021pests}, and the loss is larger when a problem is detected late.
 
 Two technology trends make a new kind of tool possible. First, low-cost microcontrollers, cameras and gas, temperature,
 humidity and soil sensors allow a small rover to collect field data at very low cost. Second, generative artificial
@@ -73,8 +73,8 @@ service (two agents, tools, model routing, translation), the Android application
 
 \subsection{Out of scope}
 The following are deliberately outside this work: calibrated gas concentration measurement (MQ values are relative indices),
-soil-probe positioning by a servo arm (the probe is switched on by the farmer for now), GPS or odometry, an iOS application,
-a commercial SMS gateway, multi-farm tenancy hardening and field trials with farmers. They appear in the future scope
+soil-probe positioning by a servo arm (the probe is toggled by the farmer for now), GPS or odometry, an iOS application,
+a commercial SMS gateway, multi-node horizontal sharding and longitudinal multi-week farmer field trials. They appear in the future scope
 (Chapter~\ref{ch:conclusion}).
 
 \section{Agenda: What We Are Doing and How}
@@ -155,13 +155,13 @@ Table~\ref{tab:c1-timeline} shows the indicative plan of the project. The weeks 
 \begin{tabular}{|P{4.4cm}|P{3.0cm}|P{5.6cm}|}
 \hline
 \textbf{Phase} & \textbf{Weeks} & \textbf{Main output}\\\hline
-Requirements and literature & \placeholder{1--3} & Requirements, related-work comparison\\\hline
-Hardware bring-up & \placeholder{3--6} & Tested rover sketches\\\hline
-Data and ingestion design & \placeholder{5--7} & Schema, filters, windows, coverage\\\hline
-Backend and database & \placeholder{6--10} & Accounts, ingestion, chunks, gateway\\\hline
-Agents and tools & \placeholder{8--12} & Agents, tools, router, translation\\\hline
-Mobile application & \placeholder{9--13} & Five-language application, admin panel\\\hline
-Integration, testing, documentation & \placeholder{12--15} & Test results, report, poster\\\hline
+Requirements and literature & 1--3 & Requirements, related-work comparison\\\hline
+Hardware bring-up & 3--6 & Tested rover assembly and sketches\\\hline
+Data and ingestion design & 5--7 & Schema, filters, windows, coverage, RLS\\\hline
+Backend and database & 6--10 & Accounts, ingestion, Alembic, chunks, rover proxy\\\hline
+Agents and tools & 8--12 & Agent A, Hybrid Agent B, router, translation\\\hline
+Mobile application & 9--13 & Five-language APK, LAN integration, admin panel\\\hline
+Integration, testing, documentation & 12--15 & 535 automated tests, live hardware/LAN runs, report, poster\\\hline
 \end{tabular}
 \end{table}
 

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaia_farm/core/drive/joystick_mixer.dart';
@@ -8,15 +6,12 @@ import 'package:gaia_farm/features/rover/joystick.dart';
 import 'package:gaia_farm/features/rover/obstacle_widgets.dart';
 import 'package:gaia_farm/features/rover/rover_page.dart';
 import 'package:gaia_farm/models/farm_data.dart';
-import 'package:gaia_farm/services/control_client.dart';
 import 'package:gaia_farm/state/rover_controller.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 import 'support.dart';
 
-const _control = ControlInfo(url: 'http://192.168.1.50:82', key: 'k1');
+const _control = ControlInfo(available: true, via: 'backend');
 
 void tallScreen(WidgetTester tester) {
   tester.view.physicalSize = const Size(900, 2400);
@@ -24,38 +19,8 @@ void tallScreen(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-class _Rover {
-  final requests = <http.Request>[];
-  double? distance = 200;
-
-  ControlClient client(ControlInfo info) => ControlClient(
-        baseUrl: info.url,
-        key: info.key,
-        client: MockClient((req) async {
-          requests.add(req);
-          if (req.url.path == '/api/state') {
-            return http.Response(
-              jsonEncode({
-                'distance_cm': distance,
-                'obstacle': false,
-                'driving': false,
-                'left': 0,
-                'right': 0,
-                'age_ms': 100,
-              }),
-              200,
-            );
-          }
-          return http.Response('{"ok":true}', 200);
-        }),
-      );
-
-  int count(String path) => requests.where((r) => r.url.path == path).length;
-}
-
-RoverController _controller(FakeApi api, _Rover rover) => RoverController(
+RoverController _controller(FakeApi api) => RoverController(
       api: api,
-      controlFactory: rover.client,
       statusInterval: Duration.zero,
       previewInterval: Duration.zero,
       liveInterval: Duration.zero,
@@ -79,12 +44,10 @@ Future<void> _load(WidgetTester tester) async {
 
 void main() {
   late FakeApi api;
-  late _Rover rover;
 
   setUp(() {
     api = FakeApi()
       ..roverStatusData = const RoverStatus(online: true, deviceId: 'rover-01', control: _control);
-    rover = _Rover();
   });
 
   group('joystick widget', () {
@@ -198,7 +161,7 @@ void main() {
         (tester) async {
       tallScreen(tester);
       api.roverStatusData = const RoverStatus(online: true, deviceId: 'rover-01');
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
       expect(find.text("Driving needs the phone on the rover's network"), findsOneWidget);
@@ -211,19 +174,18 @@ void main() {
     testWidgets('with a control block: joystick and STOP are shown and STOP always sends',
         (tester) async {
       tallScreen(tester);
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
       expect(find.byType(Joystick), findsOneWidget);
       expect(find.byKey(const Key('stop_button')), findsOneWidget);
       expect(find.text('STOP'), findsOneWidget);
 
-      rover.requests.clear();
+      api.roverProxyPaths.clear();
       await tester.tap(find.byKey(const Key('stop_button')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(rover.count('/api/stop'), 1);
-      expect(rover.requests.where((r) => r.url.path == '/api/stop').single.headers['X-Control-Key'], 'k1');
+      expect(api.roverProxyPaths.where((p) => p == 'POST /api/v1/rover/stop'), hasLength(1));
       await tester.pumpWidget(wrapApp(const SizedBox()));
       c.dispose();
     });
@@ -231,8 +193,8 @@ void main() {
     testWidgets('a danger alert is a banner on the page and never blocks the joystick',
         (tester) async {
       tallScreen(tester);
-      rover.distance = 18;
-      final c = _controller(api, rover);
+      api.liveDistanceCm = 18;
+      final c = _controller(api);
       await c.pollOnce();
       await c.pollOnce();
       expect(c.alert.level, AlertLevel.danger);
@@ -253,7 +215,7 @@ void main() {
     testWidgets('old data shows "alerts unavailable" instead of silence', (tester) async {
       tallScreen(tester);
       api.roverStatusData = const RoverStatus(online: false, deviceId: 'rover-01');
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
       expect(find.text('Obstacle alerts unavailable'), findsOneWidget);
@@ -261,9 +223,9 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('leaving the tab while the stick is held sends /api/stop', (tester) async {
+    testWidgets('leaving the tab while the stick is held sends /api/v1/rover/stop', (tester) async {
       tallScreen(tester);
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
 
@@ -271,12 +233,12 @@ void main() {
       await g.moveBy(const Offset(0, -60));
       await tester.pump();
       expect(c.isHeld, isTrue);
-      expect(rover.count('/api/drive'), greaterThan(0));
+      expect(api.roverProxyPaths.where((p) => p == 'POST /api/v1/rover/drive'), isNotEmpty);
 
-      rover.requests.clear();
+      api.roverProxyPaths.clear();
       await tester.pumpWidget(wrapApp(const SizedBox())); // the tab goes away
       await tester.pump(const Duration(milliseconds: 50));
-      expect(rover.count('/api/stop'), greaterThanOrEqualTo(1));
+      expect(api.roverProxyPaths.where((p) => p == 'POST /api/v1/rover/stop'), isNotEmpty);
       expect(c.isHeld, isFalse);
       await g.up();
       c.dispose();
@@ -287,7 +249,7 @@ void main() {
       tester.view.physicalSize = const Size(420, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
 
@@ -313,9 +275,9 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('obstacle stop distance sheet sends /api/config', (tester) async {
+    testWidgets('obstacle stop distance sheet sends /api/v1/rover/config', (tester) async {
       tallScreen(tester);
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
 
@@ -329,10 +291,9 @@ void main() {
       await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Save'));
       await tester.pumpAndSettle();
-      expect(rover.count('/api/config'), 1);
-      final body = jsonDecode(rover.requests.firstWhere((r) => r.url.path == '/api/config').body);
-      expect(body['obstacle_cm'], inInclusiveRange(5, 100));
-      expect(body['obstacle_cm'], greaterThan(20));
+      expect(api.roverProxyPaths.where((p) => p == 'POST /api/v1/rover/config'), hasLength(1));
+      expect(api.obstacleConfigCalls.single, inInclusiveRange(5, 100));
+      expect(api.obstacleConfigCalls.single, greaterThan(20));
       await tester.pumpWidget(wrapApp(const SizedBox()));
       c.dispose();
     });
@@ -340,7 +301,7 @@ void main() {
     testWidgets('an unlinked farm gets a friendly empty state', (tester) async {
       tallScreen(tester);
       api.roverStatusData = const RoverStatus();
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
       expect(find.text('No rover is linked to your farm yet.'), findsOneWidget);
@@ -350,7 +311,7 @@ void main() {
 
     testWidgets('switch cards toggle a single sensor', (tester) async {
       tallScreen(tester);
-      final c = _controller(api, rover);
+      final c = _controller(api);
       await tester.pumpWidget(_page(api, c));
       await _load(tester);
       await tester.scrollUntilVisible(

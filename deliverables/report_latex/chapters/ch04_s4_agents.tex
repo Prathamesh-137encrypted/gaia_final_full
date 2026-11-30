@@ -23,7 +23,7 @@ and \emph{translate out} (translate the advice into the farmer's language).
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_agents}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_agents}
 \caption{Graph of Agent A and the components it uses.}
 \label{fig:c4-agents}
 \end{figure}
@@ -43,12 +43,12 @@ Every tool has a typed argument model, a description that the language model see
 model never writes SQL: it supplies arguments, and the tool code builds the query from a fixed template and binds the arguments as parameters. The farm identifier comes from the trusted context, not from the model.
 Table~\ref{tab:c4-tools} lists all twelve tools.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{The tool registry shared by both agents.}
 \label{tab:c4-tools}
 \footnotesize
-\begin{tabular}{|P{2.55cm}|P{3.55cm}|P{2.7cm}|P{3.5cm}|}
+\begin{tabular}{|P{2.85cm}|P{3.45cm}|P{2.6cm}|P{3.4cm}|}
 \hline
 \textbf{Tool} & \textbf{Typed arguments} & \textbf{Source} & \textbf{Output / unavailable}\\\hline
 \texttt{farm\_telemetry\_query} & sensor, stat (mean, min, max, count, std, first, last, latest, series), range, resolution (auto, raw), show\_chart & windows and raw views & value, unit, count, window; chart; no\_data if empty\\\hline
@@ -122,7 +122,7 @@ Figure~\ref{fig:c4-callflow-chat} shows the sequence of a question from the phon
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_callflow_chat}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_callflow_chat}
 \caption{Sequence of a chat question through the system.}
 \label{fig:c4-callflow-chat}
 \end{figure}
@@ -133,18 +133,21 @@ The question is detected as Devanagari, resolved to Marathi from the profile and
 the count and the window basis, and \texttt{policy\_search} with the query ``drip irrigation subsidy'', which adds the farm's state, searches government domains and returns official sources with a disclaimer. The agent composes the headline and notes from the templates in Marathi (the soil-moisture mean, the band label and the reading count), attaches a line chart built from the tool result,
 adds a short advice sentence that is translated into Marathi after the numbers were protected, lists the official policy sources and marks the badges \emph{farm data} and \emph{policy}.
 
-\subsection{Agent B: Visual Agronomy}
+\subsection{Agent B: Visual Agronomy and Hybrid Vision Pipeline}
 
-Agent B is a graph of eight nodes (validate, classify, vision-language model, decide, second opinion, context, research, compose). The image is first validated and checked (a non-plant image stops early with recapture advice), and an optional image classifier hook can provide a hint
-when a checkpoint is configured (it is disabled by default). The vision-language model receives the image and a strict JSON schema and returns the plant, the health status (healthy, unhealthy or uncertain), the possible diagnosis, the issue categories, the observable evidence, the assumptions, the severity, a rough confidence, the image quality and look-alike conditions; an invalid answer is repaired once.
-The \emph{decide} node judges the uncertainty and whether farm context and research are worth fetching; if they are requested, the farm-context tool is called with the time of the photograph and the research tools look up remedies and verify treatments.
+Agent B is a LangGraph of eight nodes (validate, classify, vision-language model, decide, second opinion, context, research, compose). After image validation and EXIF-aware preprocessing (rejecting malformed uploads, non-plant frames or unusable quality with recapture advice), Agent B runs a trained two-stage \textbf{Hybrid Vision Engine}~\cite{liu2022convnext,dettmers2023qlora,bai2025qwen3vl} protected by a single GPU inference semaphore and a pre-flight 2.2\,GB free-commit/VRAM guard:
 
-Three design rules protect the farmer. First, the response keeps the \textbf{visual} findings and the \textbf{environment} findings in separate blocks, and the environment block carries the note that conditions are context and not proof of cause. Second, diagnoses are phrased as possibilities and the confidence is a rough, uncalibrated indicator, in line with the literature. Third,
-the optional second opinion goes to Gemini with the image only. Figure~\ref{fig:c4-callflow-diagnose} shows the sequence.
+\begin{enumerate}
+\item \textbf{Stage 1 (Calibrated Classifier).} A trained \textbf{ConvNeXt-Tiny} network (169 Maharashtra plant-disease classes across 27 crops, $320\times320$ input, temperature-scaled $T=1.1943$, with crop-hint logit masking) predicts top-3 disease candidates with calibrated probabilities and confidence margin.
+\item \textbf{Stage 2 (Visual-First QLoRA VLM).} The 4-bit NF4 quantized model \code{Qwen3-VL-2B-Instruct} with QLoRA adapter \code{qwen3-vl-2b-gaia-maharashtra-v2} inspects the leaf first to extract observable traits (\texttt{raw\_observations}: leaf shape, lesion colour, texture/elevation, pattern location) alongside Stage-1 candidates and produces strict schema JSON.
+\item \textbf{Uncertainty and Confusion Gates.} If Stage-1 top-1 probability lies below $0.70$, the top-1 to top-2 margin is below $0.20$, or the VLM marks health as \texttt{uncertain}, Agent B suppresses an overconfident label, sets status to \texttt{uncertain} with differential candidates and actionable recapture guidance, and optionally routes an image-only request to Gemini. If host memory or GPU VRAM is occupied by concurrent LLM servers, Agent B degrades cleanly to the llama.cpp VLM server or returns an honest \texttt{unavailable} code without inventing findings.
+\end{enumerate}
+
+The \emph{decide} node evaluates uncertainty and triggers \texttt{farm\_context} (6\,h window telemetry and coverage) and university-extension \texttt{remedy\_research} when needed. Three design rules protect the farmer: (1) visual findings and environmental conditions remain in strictly separate blocks noting context is not proof of cause; (2) diagnoses use possibility phrasing with explicit confidence caveats~\cite{guo2017calibration,nguyen2026leafnet}; and (3) any cloud second opinion sees only the leaf image, never farm data. Figure~\ref{fig:c4-callflow-diagnose} shows the sequence.
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_callflow_diagnose}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_callflow_diagnose}
 \caption{Sequence of a diagnosis through the system.}
 \label{fig:c4-callflow-diagnose}
 \end{figure}

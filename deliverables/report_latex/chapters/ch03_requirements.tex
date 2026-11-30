@@ -1,4 +1,4 @@
-﻿\chapter{System Requirements and Analysis}\label{ch:requirements}
+\chapter{System Requirements and Analysis}\label{ch:requirements}
 
 This chapter identifies who uses GAIA, states what the system must do and how well, lists the hardware and software needed,
 assesses feasibility and records the main risks. The requirements are numbered so that Chapter~\ref{ch:testing} can trace tests back to them.
@@ -30,14 +30,12 @@ creating an account, using only their own phone.
 
 \section{Functional Requirements}
 
-\begin{table}[H]
-\centering
-\caption{Functional requirements.}
-\label{tab:c3-fr}
-\small
-\begin{tabular}{|c|P{9.4cm}|P{2.2cm}|}
+\begin{longtable}{|c|P{9.4cm}|P{2.2cm}|}
+\caption{Functional requirements.}\label{tab:c3-fr}\\
 \hline
-\textbf{ID} & \textbf{Requirement} & \textbf{Objective}\\\hline
+\textbf{ID} & \textbf{Requirement} & \textbf{Objective}\\\hline\endfirsthead
+\hline
+\textbf{ID} & \textbf{Requirement} & \textbf{Objective}\\\hline\endhead
 FR-1 & A new farmer can request an account with name, phone number and preferred language & O6, O7\\\hline
 FR-2 & The administrator can list pending requests, send a one-time password for a request, reject a request, list and disable users, and see the number of active users & O6\\\hline
 FR-3 & A farmer verifies the one-time password, chooses a unique username that starts with a letter and sets a password; the account then becomes active & O6\\\hline
@@ -59,12 +57,11 @@ FR-18 & The farmer can add notes, which become searchable knowledge & O2, O4\\\h
 FR-19 & Chat sessions and diagnoses are stored by the backend and can be reviewed & O4\\\hline
 FR-20 & The application shows at most a headline, three short notes, one or two charts and badges; all other information is available behind a Details button & O7\\\hline
 FR-21 & The system reports the readiness of every part (database, models, embeddings, search, translation) and says honestly when a capability is unavailable & O5, O9\\\hline
-\end{tabular}
-\end{table}
+\end{longtable}
 
 \section{Non-Functional Requirements}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Non-functional requirements.}
 \label{tab:c3-nfr}
@@ -91,7 +88,7 @@ Figure~\ref{fig:c3-usecase} shows the main use cases of the farmer, the administ
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c3_usecase}
+\includegraphics[width=\linewidth]{figures/diagrams/c3_usecase}
 \caption{Use-case diagram of GAIA.}
 \label{fig:c3-usecase}
 \end{figure}
@@ -127,8 +124,8 @@ Sensor controller & Arduino Nano (ATmega328P)\\\hline
 Sensors & DHT11, MQ-5, MQ-6, analog soil-moisture probe, HC-SR04 ultrasonic sensor\\\hline
 Drive & Two BO geared motors, L298N dual H-bridge driver, separate motor supply\\\hline
 Power switching & Two P-channel MOSFET stages for the gas sensors\\\hline
-Power & Battery and regulator for the logic supply \placeholder{type, capacity}; motor battery \placeholder{type, capacity}\\\hline
-Chassis and wheels & \placeholder{describe the chassis, wheels and caster}\\\hline
+Power & Dual 2S ($4\times18650$) Li-ion battery holders, LM2596S 5\,V DC--DC buck regulator with rocker switch, and dedicated L298N motor supply rail\\\hline
+Chassis and wheels & Rectangular slotted 2WD composite platform, two yellow BO geared DC motors with spoked wheels and a rear white omni-directional caster wheel\\\hline
 \end{tabular}
 \end{table}
 
@@ -142,20 +139,20 @@ Chassis and wheels & \placeholder{describe the chassis, wheels and caster}\\\hli
 \begin{tabular}{|P{2.8cm}|P{9.8cm}|}
 \hline
 \textbf{Machine} & \textbf{Software}\\\hline
-Backend PC & Python 3.14 (tested); FastAPI, SQLAlchemy 2, psycopg 3, pgvector, PyJWT, argon2-cffi; PostgreSQL 18 with pgvector 0.8.6 (tested); llama.cpp server for the embedding model\\\hline
-Agents PC & Python 3.14 (tested); FastAPI 0.165, LangGraph 1.2, langchain-core 1.8, langchain-openai 1.8, langchain-google-genai 4.5, SQLAlchemy 2.1, psycopg 3.3, ddgs 9.16; llama.cpp server with Qwen3-VL-4B-Instruct (Q4\_K\_M) and its vision projector\\\hline
-Phone & Android; Flutter 3.35 and Dart 3.9 to build; packages provider, http, fl\_chart, image\_picker, url\_launcher, shared\_preferences, flutter\_secure\_storage\\\hline
-Firmware & Arduino IDE with the Arduino-ESP32 core 3.x and the DHT sensor library\\\hline
+Backend PC & Python 3.13.7; FastAPI 0.165, SQLAlchemy 2.1, Alembic 1.20.1, psycopg 3.3, pgvector 0.5, PyJWT, argon2-cffi; PostgreSQL 16 (pgvector/pgvector:pg16) or PG 18; llama.cpp embedding server (\texttt{EmbeddingGemma-300M-Q8\_0}, :11436)\\\hline
+Agents PC & Python 3.13.7; FastAPI 0.165, LangGraph 1.2, langchain-core 1.8, PyTorch 2.7.1+cu118, Transformers 5.5.4, PEFT 0.22.0, bitsandbytes 0.50.2, ddgs 9.16; llama.cpp (\texttt{Qwen3-VL-4B-Instruct}, :11435) plus ConvNeXt-Tiny and QLoRA \texttt{Qwen3-VL-2B}\\\hline
+Phone & Android; Flutter / Dart ($\ge 3.7.0$); packages provider, http, fl\_chart, image\_picker, url\_launcher, shared\_preferences, flutter\_secure\_storage; installable APK built and verified on LAN\\\hline
+Firmware & Arduino IDE with Arduino-ESP32 core 3.x and the DHT sensor library; sketches compiled and flashed to Nano and ESP32-CAM\\\hline
 \end{tabular}
 \end{table}
 
 \section{Constraints and Assumptions}
 
 \begin{itemize}
-\item The rover, the backend machine, the agents machine and the phone share one Wi-Fi network or hotspot; the phone must be on the rover's network to drive it.
+\item The rover, backend host, agent engine and Android phone operate on a private Wi-Fi LAN or hotspot; all phone traffic (including rover driving) traverses the authenticated Backend (:8000), which proxies control commands to the rover (:82) on private RFC1918 addresses.
 \item The camera of the chosen module delivers 320$\times$240 pixels in the stable mode; image quality limits what a diagnosis can show.
 \item The gas sensors are uncalibrated and their output is treated as a relative index; the DHT11 is accurate to about $\pm$2\,\textdegree C and $\pm$5\,\% relative humidity.
-\item The prototype serves a few farmers; tenant isolation for the agents depends on tool code and is not a database guarantee (Section~\ref{sec:c4-security}).
+\item Multi-tenant farm isolation is enforced via Alembic-managed PostgreSQL Row-Level Security (RLS), \texttt{NOBYPASSRLS} on \texttt{gaia\_agent\_reader}, view predicates and transaction-scoped \texttt{set\_config('app.current\_farm\_id')}; on 4\,GB VRAM laptops, running both \texttt{Qwen3-VL-4B} and CUDA Hybrid Agent B concurrently is governed by a GPU semaphore and a 2.2\,GB commit/VRAM safety guard.
 \item The one-time password is sent from the administrator's own Android phone; iOS is not supported.
 \item The generative models run on modest hardware, so answer times are of the order of seconds to tens of seconds.
 \end{itemize}
@@ -165,7 +162,7 @@ Firmware & Arduino IDE with the Arduino-ESP32 core 3.x and the DHT sensor librar
 \textbf{Technical feasibility.} Every part uses open-source components that run on commodity hardware: a 4-billion-parameter quantised model on
 a laptop-class machine, PostgreSQL with pgvector, and a microcontroller rover. The components were exercised individually and together
 (Chapter~\ref{ch:testing}). \textbf{Economic feasibility.} The recurring cost is small: no paid SMS gateway, local models, free-tier or
-keyless external services. The rover parts cost \placeholder{total cost from the bill of materials, Appendix D}.
+keyless external services. The complete rover bill of materials is detailed in Appendix~D.
 \textbf{Operational feasibility.} The interface is designed for low text and low literacy, and the administrator workflow needs
 only a phone. The main operational dependency is a Wi-Fi network in the field.
 

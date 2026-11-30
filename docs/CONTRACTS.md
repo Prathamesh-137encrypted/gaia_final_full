@@ -1,6 +1,6 @@
 # GAIA — shared contracts (authoritative)
 
-Three independent deliverables under `E:\GAIA-FInal`: `agents/`, `backend/`, `frontend/` (+ `firmware/`, `docs/`).
+Three independent components inside one unified workspace: `agents/`, `backend/`, `frontend/` (+ `firmware/`, `docs/`). See also [`FRONTEND_INTEGRATION.md`](FRONTEND_INTEGRATION.md).
 Every component MUST follow this document. If something here is wrong or impossible, make the smallest change,
 record it in the component's `DEVIATIONS.md`, and keep going.
 
@@ -77,7 +77,7 @@ Extensions: `vector`, `pg_trgm`. Timestamps are `timestamptz`.
   `source_type` ∈ `sensor_session|sensor_window|sensor_daily|sensor_event|diagnosis|farm_note|document`. HNSW index (`vector_cosine_ops`) + GIN on `tsv`. `content` is ALWAYS English.
   `source_id` is deterministic: `session:<id>`, `daily:<farm>:<YYYY-MM-DD>`, `window:<device>:<start>`, `event:<device>:<sensor>:<ts>`, `diagnosis:<id>`, `note:<id>`.
 - `farm_notes(id, farm_id, user_id, text_original, lang, text_en, created_at)`
-- `diagnoses(id, farm_id, user_id, image_path, sha256, source[phone|rover], crop_hint, language, status[processing|completed|failed], result jsonb, error, created_at, completed_at, chunk_id)`
+- `diagnoses(id, farm_id, user_id, image_path, sha256, source[phone|rover], crop_hint, language, status[processing|completed|failed], result jsonb, error, created_at, completed_at, chunk_id, idempotency_key)` with partial unique index `(user_id, farm_id, idempotency_key)`.
 - `chat_sessions(id, user_id, farm_id, title, created_at, updated_at)`, `chat_messages(id, session_id, role[user|assistant], content, content_en, display jsonb, meta jsonb, created_at)`
 - `camera_commands(id serial, device_id, requested_at, completed_at, image_path)`
 
@@ -89,7 +89,9 @@ Extensions: `vector`, `pg_trgm`. Timestamps are `timestamptz`.
 - `agent_knowledge_chunks_v(id, farm_id, source_type, source_id, title, content, lang, embedding, embed_model, time_start, time_end, meta, created_at, tsv)`
 
 Role `gaia_agent_reader` (created by `backend/scripts/provision_agent_reader.sql`, password from env at init time):
-`SELECT` on those 5 views only, nothing on base tables, `statement_timeout=5s`, `default_transaction_read_only=on`, `CONNECTION LIMIT 5`.
+`SELECT` on those 5 views only, nothing on base tables, `NOBYPASSRLS`, `statement_timeout=5s`, `default_transaction_read_only=on`, `CONNECTION LIMIT 5`.
+Tenant filtering via transaction-scoped `SELECT set_config('app.current_farm_id', :farm_id, true)` in both the 5 views and base-table RLS policies (`views.sql`, `rls.sql`); fails closed (0 rows) when unset. Note: because the Engine connects via one shared role, client-controlled GUC `app.current_farm_id` is defense-in-depth rather than an independent boundary against a compromised Engine host.
+Schema migrations: Alembic baseline (`backend/alembic.ini`, `backend/app/db/migrations/`) owns all 18 tables + views + RLS.
 Averages over windows are always `SUM(sum_value)/SUM(count)` (never an average of means).
 
 ## 4. Rover → backend (tested firmware contract; routes are `/api/...`, NOT `/api/v1`)
@@ -105,12 +107,12 @@ Every accepted frame updates `rover_heartbeats`/`rover_sessions` even if no sens
 **Drive extras (added after the first contract):** the Nano now also appends `"obstacle":0|1,"drive_l":int,"drive_r":int` to each telemetry frame.
 The backend MUST ignore unknown JSON keys (never reject a frame because of extra keys), keep `obstacle`/`drive_l`/`drive_r`/`distance_cm` ONLY in the live in-memory status (not stored in readings),
 and record the device's LAN IP on every device request (`devices.last_ip` = `request.client.host`, `last_ip_at`).
-**Driving does NOT go through the backend** (a 1 s telemetry loop is far too slow for a joystick). The phone talks directly to the ESP32's own control server
-(`http://<rover_ip>:82`, header `X-Control-Key`, runs in its own task so Wi-Fi uploads never block it):
+**Driving goes through the authenticated Backend proxy** (`POST /api/v1/rover/drive|stop|config`, `GET /api/v1/rover/state`); Flutter never receives or sends `X-Control-Key` or `X-Device-Key`.
+On the ESP32 side, its local control task listens on `http://<rover_ip>:82` (requiring header `X-Control-Key` injected server-side by Backend):
 `POST /api/drive {"throttle":-1..1,"steer":-1..1}` or `{"left":-230..230,"right":-230..230}` (resend every 100–150 ms while held; the ESP32 stops after 500 ms of silence and the Nano after 700 ms),
 `POST /api/stop`, `POST /api/config {"obstacle_cm":5..100}`, `GET /api/state` → `{"distance_cm":84.0|null,"obstacle":false,"driving":false,"left":0,"right":0,"age_ms":120}`.
 The Nano itself stops forward motion when `distance_cm < obstacle_cm` (default 20) with no Wi-Fi involved; the app only displays it.
-`control_key` = first 24 hex chars of `HMAC-SHA256(JWT_SECRET, "control:" + device_id)` (derived, not stored); the firmware is configured with it next to the device key.
+`control_key` = first 24 hex chars of `HMAC-SHA256(JWT_SECRET, "control:" + device_id)` (derived, not stored server-side); only the admin provisioning response returns it once for flashing firmware.
 `POST /api/camera/low` (image/jpeg body, preview, keep latest in memory+disk), `GET /api/camera/command` → `text/plain` request id or `0`,
 `POST /api/camera/high?request_id=N` (image/jpeg) completes the capture command. Same `X-Device-Key` header.
 
@@ -134,20 +136,20 @@ Home: `GET /home` → `{rover:{online,last_seen,session_open,device_id}, tiles:[
 note:{key,params}|null, counts:{notes,diagnoses}}`.
 Series: `GET /sensors/{sensor}/series?range=last_hours:6|last_days:7|today|day:-1` → `{sensor,unit,points:[{t,mean,min,max,n}],coverage:[{start,end,status}],stats:{mean,min,max,count}}` (weighted stats from windows).
 Rover: `GET /rover/status` → `{online,last_seen,device_id,session:{open,started_at}|null,switches:{soil_moisture|mq5|mq6:{desired,reported,warming_until}},last_values:{...},distance_cm,obstacle,driving,
-control:{url:"http://<last_ip>:82",key:"<control_key>"}|null}` (`control` is null when no frame/IP in the last 2 min; the key is returned only to the farm owner);
-`POST /rover/switches {soil_moisture?,mq5?,mq6?}`; `GET /rover/preview` (image/jpeg, `X-Captured-At`; 404 if none);
+control:{available:true,via:"backend"}|null}` (`control` is null when no frame/IP in the last 2 min; control keys and rover internal URLs are never returned on farmer endpoints);
+`POST /rover/switches {soil_moisture?,mq5?,mq6?}`; `POST /rover/drive {throttle,steer}|{left,right}`; `POST /rover/stop`; `POST /rover/config {obstacle_cm:5..100}`; `GET /rover/state`; `GET /rover/preview` (image/jpeg, `X-Captured-At`; 404 if none);
 `POST /rover/capture` → `{request_id}`; `GET /rover/capture/{id}` → `{status:pending|ready|expired}`; `GET /rover/capture/{id}/image`.
 Chat: `POST /chat {session_id?, message}` → normalized agent response + `{session_id, message_id}`;
 `POST /chat/stream` same body, SSE relaying agent events (`stage`, `final`, `error`) with `session` first;
 `GET /chat/sessions`, `GET /chat/sessions/{id}`.
-Diagnose: `POST /diagnoses` multipart `image` OR field `capture_request_id`; fields `crop_hint?`, `lat?`, `lon?`, `actions?` (default `diagnosis,farm_context,research`) → `202 {id,status:"processing"}`; `GET /diagnoses/{id}`; `GET /diagnoses`; `GET /diagnoses/{id}/image`.
+Diagnose: `POST /diagnoses` multipart `image` OR field `capture_request_id`; fields `crop_hint?`, `lat?`, `lon?`, `actions?` (default `diagnosis,farm_context,research`), optional `Idempotency-Key` header → `202 {id,status:"processing"}`; `GET /diagnoses/{id}`; `GET /diagnoses`; `GET /diagnoses/{id}/image`.
 Notes: `POST /notes {text}`, `GET /notes`.
 System: `GET /health` (no auth), `GET /capabilities` → backend + agents readiness merged for UI chips.
-Internal (service key, `Authorization: Bearer <AGENTS_SERVICE_KEY>`): `POST /internal/v1/embed {texts:[str], kind:"query"|"document"}` → `{model,dim,embeddings}` (prefix applied server-side, L2-normalized, 768-d);
+Internal (service key via `Authorization: Bearer <AGENTS_SERVICE_KEY>` or `X-GAIA-Service-Token`, plus `X-Request-Id` propagation): `POST /internal/v1/embed {texts:[str], kind:"query"|"document"}` → `{model,dim,embeddings}` (prefix applied server-side, L2-normalized, 768-d);
 `GET /internal/v1/embed/health` → `{configured,available,model,dim}`.
 Embeddings: chat models may fall back across providers, embeddings NEVER fall back to another model.
 
-## 6. Agents API (service key `Authorization: Bearer <GAIA_SERVICE_KEY>`)
+## 6. Agents API (service key `Authorization: Bearer <GAIA_SERVICE_KEY>` or `X-GAIA-Service-Token`)
 
 **Context** (sent by backend, trusted — farm_id is never taken from model output):
 `context:{request_id, farm_id, user_id, farm:{name,state,district,timezone,lat,lon}, language}`
@@ -184,10 +186,10 @@ Privacy (per turn): once any farm tool result is in the turn, Gemini is never us
 `POST /internal/v1/agent-b/diagnose` multipart: `image` (jpeg/png) + `payload` JSON string
 `{request_id, language, crop_hint, actions:["diagnosis","farm_context","research"], gps:{lat,lon}|null, context}`.
 Response: `{request_id,status,reason,language, display:{...same shape...},
- visual:{is_plant,plant,health_status:"healthy|unhealthy|uncertain",diagnosis,issue_categories:[],evidence:[],assumptions:[],severity:"low|moderate|high|unknown",confidence:0..1,image_quality:"good|fair|poor",differential:[]},
+ visual:{is_plant,plant,health_status:"healthy|unhealthy|uncertain",diagnosis,issue_categories:[],evidence:[],assumptions:[],severity:"low|moderate|high|unknown",confidence:0..1,image_quality:"good|fair|poor",differential:[],raw_observations?:{},top_candidates?:[],is_confused?:bool,uncertainty_reason?:str|null,recommended_capture?:[],hybrid_mode?:str|null},
  environment:{observations:[],coverage:[],note},   // context only; NEVER claims sensor conditions prove disease
  research:{remedies:[],verification:[],sources:[]}, details:{...as Agent A...}}`.
-Diagnoses are always phrased as possibilities; confidence is a rough, uncalibrated indicator. Optional `ConvNeXt` classifier hook behind `GAIA_VISION_CLASSIFIER_PATH` (disabled by default); VLM = Qwen3-VL via llama.cpp OpenAI-compatible (image as base64 data URL), strict JSON with one self-repair attempt.
+Diagnoses are always phrased as possibilities; confidence is a rough indicator. `GAIA_VISION_MODE=auto|hybrid_local|llamacpp_vlm` supports the trained ConvNeXt-Tiny (`169` Maharashtra classes, `T=1.1943`, `320x320`, crop-hint masking) + `Qwen3-VL-2B-Instruct-bnb-4bit` QLoRA pipeline (`raw_observations` first, `0.70` confidence & `0.20` confusion gates, single GPU semaphore) as well as local llama.cpp VLM fallback.
 
 `POST /internal/v1/translate {texts:[str], source:"auto|<code>", target, protect?:[str]}` → `{texts:[str], provider, detected}`.
 Pipeline: local Unicode-script detection (Tamil/Kannada unique; Devanagari → profile language hi/mr; Latin → English check); English passes through; else translate to English → agent → translate answer to profile language. Adapters (pluggable via `GAIA_TRANSLATE_PROVIDERS`): `azure google bhashini gemini qwen`. Placeholders `⟦n⟧` protect numbers/units/names; every placeholder must survive exactly once or the next provider is tried, finally English text is returned with a `translation_unavailable` warning.

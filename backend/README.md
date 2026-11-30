@@ -13,17 +13,18 @@ ESP32+Nano ──► /api/telemetry, /api/camera/*          Flutter ──► /a
                                        └── POST /internal/v1/embed ◄── agents (query embeddings)
 ```
 
-## Quick start (Windows, PowerShell)
+## Quick start (Windows, PowerShell, Python 3.13)
 
 ```powershell
-cd E:\GAIA-FInal\backend
-python -m venv .venv
+cd backend
+py -3.13 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
-copy .env.example .env                        # then edit: JWT_SECRET, ADMIN_*, AGENTS_SERVICE_KEY, DATABASE_URL
+copy .env.example .env                        # then edit: JWT_SECRET, ADMIN_*, AGENTS_SERVICE_KEY, AGENT_READER_PASSWORD, DATABASE_URL
 
-.\scripts\dev_postgres.ps1 -Action start      # throwaway dev cluster on :54329 (skip if you use your own Postgres)
-.venv\Scripts\python -m scripts.init_db       # schema + indexes + 5 views + gaia_agent_reader (idempotent)
-.venv\Scripts\python -m scripts.seed_dev      # optional: demo farmer + 3 days of SYNTHETIC data (prints the device key)
+.\scripts\dev_postgres.ps1 -Action start      # isolated dev cluster on 127.0.0.1:54329 (native Postgres or Docker pgvector/pg16)
+.venv\Scripts\alembic upgrade head            # Alembic baseline schema (18 tables, views, RLS)
+.venv\Scripts\python -m scripts.init_db       # ensures views + least-privilege NOBYPASSRLS gaia_agent_reader role
+.venv\Scripts\python -m scripts.seed_dev      # optional: demo farmer + synthetic data (prints the device key)
 .venv\Scripts\uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -86,8 +87,7 @@ timeout; read-only transactions; 5 connections). Provision with `init_db` (set `
 3. Windows Firewall: allow inbound TCP 5432 from `<agents-ip>` only.
 4. Agents `.env`: `GAIA_FARM_DATABASE_URL=postgresql+psycopg://gaia_agent_reader:<password>@<backend-ip>:5432/gaia`
 
-Window means are always `SUM(sum_value)/SUM(count)`. The per-farm filter is applied by the agents' tool code (trusted context), not by
-the database: a compromised agents host could read other farms' views. Rotate the password after handing the folder over.
+Window means are always `SUM(sum_value)/SUM(count)`. The five agent views and underlying table RLS policies also enforce fail-closed `farm_id::text = NULLIF(current_setting('app.current_farm_id', true), '')` when queried as `gaia_agent_reader` (`NOBYPASSRLS`). Because all agent queries share one `gaia_agent_reader` DB role and rely on the Agentic Engine setting the transaction-scoped GUC, this is defense-in-depth rather than an independent isolation boundary against a compromised Engine host. Require TLS (`sslmode=verify-full` / VPN) and rotate `AGENT_READER_PASSWORD` in multi-machine deployments.
 
 ## Embedding model (hosted with the backend)
 

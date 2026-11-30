@@ -3,7 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/account.dart';
 
-const defaultBaseUrl = 'http://10.0.2.2:8000';
+const defaultBaseUrl = String.fromEnvironment(
+  'GAIA_BASE_URL',
+  defaultValue: 'http://10.0.2.2:8000',
+);
 
 /// Device-level preferences: language, theme and server address. After sign-in the language and
 /// theme are overwritten from the profile (saved on the backend) and cached here.

@@ -1,11 +1,11 @@
 \section{Mobile Application Implementation}\label{sec:c5-app}
 
-The application is written in Flutter and targets Android only. It consists of 54 Dart files (about 15,000 lines, of which a part is the generated localization code) and about 2,500 lines of tests. Beyond Flutter itself it uses the packages \texttt{provider} (state), \texttt{http} (network), \texttt{fl\_chart} (charts), \texttt{image\_picker} (camera and gallery),
+The application is written in Flutter and targets Android. It consists of 54 Dart files under \texttt{lib/} (12,924 lines of Dart code including localization classes) plus 10 automated test suites (137 tests). Beyond Flutter itself it uses \texttt{provider} (state), \texttt{http} (network), \texttt{fl\_chart} (charts), \texttt{image\_picker} (camera and gallery),
 \texttt{url\_launcher} (opening the SMS application), \texttt{shared\_preferences} and \texttt{flutter\_secure\_storage} (settings and tokens), and the standard localization packages.
 
 \subsection{Project Structure}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Structure of the Flutter application.}
 \label{tab:c5-app-modules}
@@ -16,7 +16,7 @@ The application is written in Flutter and targets Android only. It consists of 5
 \texttt{lib/app, main.dart} & application widget, theme mode and language wiring, start-up\\\hline
 \texttt{lib/core/} & theme and colours, formatting, validators, localization helpers, charts, display-block view, Details sheet, joystick mixer, obstacle-alert logic\\\hline
 \texttt{lib/models/} & typed models of accounts, admin, chat, diagnoses, display blocks, farm data\\\hline
-\texttt{lib/services/} & API client, token store, SSE parser, direct rover control client\\\hline
+\texttt{lib/services/} & API client (including proxied rover control), token store, SSE parser\\\hline
 \texttt{lib/state/} & controllers: session, onboarding, home, chat, diagnose, rover, admin, settings\\\hline
 \texttt{lib/features/} & screens: auth, shell, home, ask, diagnose, rover, profile, admin\\\hline
 \texttt{lib/l10n/} & five ARB files and the generated localization classes\\\hline
@@ -27,17 +27,17 @@ The application is written in Flutter and targets Android only. It consists of 5
 
 Each feature has a controller (a \texttt{ChangeNotifier}) provided at the top of its screen; widgets rebuild from the controller's state. All network access goes through one API client behind an interface, so the tests replace it with an in-memory double. The client attaches the access token, refreshes it once and repeats the request when the backend answers \texttt{401}, and maps failures to a few
 exception types (network, unauthorised, other). The chat stream is read with a small parser for server-sent events that yields \texttt{session}, \texttt{stage}, \texttt{final} and \texttt{error} events; if the server answers with plain JSON, the client converts it into a single final event. Images are sent as multipart requests. The base address of the backend is
-configurable in a small sheet on the sign-in screen (default for the Android emulator is \texttt{10.0.2.2:8000}). Tokens are kept in secure storage; the administrator's token is kept in memory only.
+configurable via build-time \texttt{--dart-define=\allowbreak{}GAIA\_BASE\_URL} (pointing to \texttt{http://<LAN\_IP>:8000}) or via the sign-in server sheet, keeping \texttt{10.0.2.2:8000} as emulator fallback. Debug-only LAN cleartext HTTP is enabled strictly inside \texttt{android/app/\allowbreak{}src/debug/AndroidManifest.xml}, preserving strict HTTPS defaults for release builds. Tokens are kept in secure storage; the administrator's token is kept in memory only.
 
 \subsection{Authentication and Sign-Up}
 
 The splash screen checks for a stored session and chooses between the sign-in screen and the main shell. The sign-in screen has one field for the username or phone number and a password; it decides which it is by the first character, because usernames start with a letter. The sign-up flow is a controller with the steps \emph{details} (name, phone normalised to the international format, and a language picker that changes the application language at once),
 \emph{waiting} (polling the request status every few seconds), \emph{code} (six digits), and \emph{credentials} (a username with a live availability check and the rule that it starts with a letter, and a password). Reset uses the same screens with a different purpose.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[70mm]{app_signin.png}{0.28}{Sign-in screen}\hfill\imgslot[70mm]{app_signup_language.png}{0.28}{Sign-up screen with the language picker}\hfill\imgslot[70mm]{app_otp.png}{0.28}{Code entry screen}
-\caption{Authentication screens (screenshots to be added).}
+\imgslot[68mm]{app_signin.jpg}{0.25}{Sign-in screen on Android device}\hspace{8mm}\imgslot[68mm]{app_ask.jpg}{0.25}{Post-login Ask tab landing view}
+\caption{Physical device screenshots of farmer sign-in and initial assistant landing.}
 \label{fig:c5-app-auth}
 \end{figure}
 
@@ -45,24 +45,17 @@ The splash screen checks for a stored session and chooses between the sign-in sc
 
 The Admin entry in the application bar opens a login screen that talks to the backend; the dashboard shows three statistic cards, the pending requests, the users and the rover registration. Choosing \emph{Send OTP} on a request calls the backend, receives the code, the phone number and the fixed message, and builds an \texttt{sms:} link with the number as the path and the message as an encoded \texttt{body} parameter.
 The link is opened with the external-application mode of \texttt{url\_launcher}, which opens the default SMS application with everything prefilled; the administrator taps send. The manifest declares a \texttt{queries} entry for the SMS scheme so that Android allows the application to see an SMS handler. If the SMS application cannot be opened, the panel shows an error and the request stays pending; the button changes to \emph{resend}, which generates a new code.
-Registering a rover shows the device key and the control key masked, with a reveal button and a copy button each, because the keys are secrets that are shown only once.
-
-\begin{figure}[H]
-\centering
-\imgslot[70mm]{app_admin_dashboard.png}{0.28}{Admin dashboard with the three statistic cards}\hfill\imgslot[70mm]{app_admin_requests.png}{0.28}{Pending requests with Send OTP}\hfill\imgslot[70mm]{app_admin_register_rover.png}{0.28}{Register rover with masked keys}
-\caption{Administrator screens (screenshots to be added).}
-\label{fig:c5-app-admin}
-\end{figure}
+Registering a rover shows the device key masked, with reveal and copy buttons, shown once at creation; the rover control key is no longer sent to or displayed in the client application because driving routes through the backend proxy. Sign-up and administrator OTP approval UI flows are verified end-to-end against an in-memory backend test double in \texttt{widgets\_test.dart}.
 
 \subsection{Home}
 
 The Home tab shows the rover status chip, up to five sensor tiles and one note. Each tile shows the icon, the latest value with its unit, a band chip whose label is localised and whose colour follows the tone (ok, warning, bad, info) and a sparkline of the hourly trend. The note is selected by a key and rendered through the localization files (for example soil dry, humidity high, a high gas index, heat, all good, or no recent data); an unknown key is hidden, never shown raw.
 Tapping a tile opens a larger chart with the coverage strip. A system-status sheet shows chips for the backend database, the embedding model, the agents, the language model, the vision model, the farm database, search, web, translation, weather and shops, with the raw document behind the Details button.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[70mm]{app_home.png}{0.28}{Home tab}\hfill\imgslot[70mm]{app_home_chart.png}{0.28}{Sensor chart with coverage strip}\hfill\imgslot[70mm]{app_status.png}{0.28}{System-status chips}
-\caption{Home screens (screenshots to be added).}
+\imgslot[68mm]{app_home.jpg}{0.25}{Home tab: normal telemetry tiles}\hfill\imgslot[68mm]{app_home_gas_mq6.jpg}{0.25}{Home tab: MQ-6 elevated gas alert}\hfill\imgslot[68mm]{app_home_chart.jpg}{0.25}{Soil moisture trend chart \& coverage strip}
+\caption{Live Home screens verified against physical rover telemetry.}
 \label{fig:c5-app-home}
 \end{figure}
 
@@ -71,10 +64,10 @@ Tapping a tile opens a larger chart with the coverage strip. A system-status she
 The chat controller sends the message to the streaming endpoint and updates a list of messages as events arrive. While the answer is being prepared, a chip shows the current stage (translating, planning, querying, searching, writing) in the farmer's language. When the final event arrives, the assistant message is rendered from its display block: the headline, up to three notes, the charts, the badges, the advice and the follow-up suggestions, which can be tapped to ask them.
 The Details button opens a sheet with sections for the tool trace, the sources, the model and fallback information, the translation information and the raw response. A drawer lists earlier sessions. If the assistant is unavailable, a clear message is shown instead of an answer.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[70mm]{app_ask.png}{0.28}{Ask tab with a display-block answer}\hfill\imgslot[70mm]{app_ask_details.png}{0.28}{Details sheet with the tool trace and sources}\hfill\imgslot[70mm]{app_ask_marathi.png}{0.28}{An answer shown in Marathi}
-\caption{The Ask tab (screenshots to be added).}
+\imgslot[68mm]{app_ask_policy.jpg}{0.25}{Ask tab: Operation Greens policy reply}\hfill\imgslot[68mm]{app_ask_policy_sources.jpg}{0.25}{Details sheet: Qwen3-VL-4B \& citations}\hfill\imgslot[68mm]{app_ask_marathi.jpg}{0.25}{Multilingual Marathi query \& reply}
+\caption{Live Ask screens demonstrating RAG grounding, Details metadata and Marathi support.}
 \label{fig:c5-app-ask}
 \end{figure}
 
@@ -83,40 +76,35 @@ The Details button opens a sheet with sections for the tool trace, the sources, 
 The farmer takes a photograph, picks one from the gallery or requests a capture from the rover, may enter a crop name, and submits. The application uploads the image, receives an identifier and polls the diagnosis until it is completed or failed. The result card shows the plant, a status chip (healthy, unhealthy or uncertain), a confidence meter labelled as a rough indicator, up to three pieces of visual evidence,
 and the environment chart in a separate block with its note. Everything else, including assumptions and research sources, is behind Details.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[70mm]{app_diagnose.png}{0.28}{Diagnose tab with photo choices}\hfill\imgslot[70mm]{app_diagnose_result.png}{0.28}{Result card}\hfill\imgslot[70mm]{app_diagnose_details.png}{0.28}{Details sheet of a diagnosis}
-\caption{The Diagnose tab (screenshots to be added).}
+\imgslot[68mm]{app_diagnose.jpg}{0.25}{Diagnose tab: leaf photo selection}\hfill\imgslot[68mm]{app_diagnose_result.jpg}{0.25}{Result card: 30\,\% gauge \& 6\,h temp}\hfill\imgslot[68mm]{app_diagnose_details.jpg}{0.25}{Details sheet: visual \& extension evidence}
+\caption{Live Diagnose flow on the Android device.}
 \label{fig:c5-app-diagnose}
 \end{figure}
 
 \subsection{Rover}
 
-The rover controller runs several timers while the tab is visible: the status every three seconds, the preview every 1.2 seconds, the rover's own state every 400\,ms and the drive command every 120\,ms while the joystick is held, with a rate limiter of 100\,ms. The switch cards show the desired and reported state and a warm-up indicator. The joystick is a custom control; its mixer computes the throttle and steering and
-claims the touch immediately so that the page behind it does not scroll. Stop messages are sent on release, on tab change, on pause and on dispose, and the STOP button always sends one, retrying after 150\,ms. The control client sends requests directly to the rover's address with the control key. The obstacle-alert logic is a set of pure functions and a small tracker (tiers, two-reading confirmation, 10\,cm hysteresis and a three-second staleness rule),
-which is what the tests exercise. The red tier triggers a heavy vibration and a short alert sound once per rise.
+The rover controller polls status every three seconds, the preview every 1.2 seconds, the rover's proxied state every 400\,ms and sends proxied drive commands every 120\,ms while the joystick is held (rate-limited at 100\,ms). Switch cards show desired and reported state plus MQ warm-up status. The custom joystick claims touch immediately so scrolling never interferes, while STOP retries cleanly after 150\,ms. Every drive, stop, config and state call uses the farmer's JWT Bearer token against \texttt{/api/v1/rover/*} on the backend---never holding or exposing \texttt{X-Control-Key} or connecting directly to port 82. Pure obstacle-alert logic implements hysteresis, two-reading escalation and staleness warnings.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[70mm]{app_rover.png}{0.28}{Rover tab with preview and switch cards}\hfill\imgslot[70mm]{app_joystick.png}{0.28}{Joystick and STOP button}\hfill\imgslot[70mm]{app_obstacle.png}{0.28}{Obstacle banner and distance chip}
-\caption{The Rover tab (screenshots to be added).}
+\imgslot[68mm]{app_rover.jpg}{0.25}{Rover tab: 11\,cm red obstacle banner}\hfill\imgslot[68mm]{app_rover_capture.jpg}{0.25}{Captured frame \& diagnose link}\hfill\imgslot[68mm]{app_joystick.jpg}{0.25}{Virtual joystick, STOP \& 45\,cm caution}
+\caption{Live Rover tab showing ESP32-CAM feed, ultrasonic alerts and joystick.}
 \label{fig:c5-app-rover}
 \end{figure}
 
 \subsection{Profile, Theme and Localization}
 
-The profile screen edits the name, language, theme and farm details; the language and theme are saved to the backend and also cached on the device so that the application starts in the right language. The theme follows the system or is forced light or dark. The five ARB files contain all static text, including the sensor names, band labels, coverage statuses, errors, administrator text and the note templates;
-a test checks that every key exists in all five languages with the same placeholders and no empty strings. A single formatting function is the place where native digits could later be introduced.
+The profile screen edits name, language, dark/light/system theme and farm location; changes persist on the backend and cache locally. Five ARB localization files cover English, Hindi, Marathi, Tamil and Kannada, checked by automated key parity tests. Figure~\ref{fig:c5-app-profile} verifies live Marathi localization in both interface chrome and response details.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[70mm]{app_profile.png}{0.28}{Profile screen}\hfill\imgslot[70mm]{app_dark.png}{0.28}{Dark theme}\hfill\imgslot[70mm]{app_hindi.png}{0.28}{Home screen in Hindi}
-\caption{Profile, theme and language (screenshots to be added).}
+\imgslot[68mm]{app_marathi_ui.jpg}{0.25}{Native Marathi localized interface}\hfill\imgslot[68mm]{app_marathi_raw.jpg}{0.25}{Details sheet confirming Marathi JSON}\hfill\imgslot[68mm]{app_ask_marathi_details.jpg}{0.25}{Qwen translation provenance}
+\caption{Verified Marathi localization and translation provenance on a physical smartphone.}
 \label{fig:c5-app-profile}
 \end{figure}
 
 \subsection{Verification Status}
 
-\textbf{Verified:} the static analysis is clean and 137 automated tests pass (models and parsers, the SSE parser, widget flows of sign-up, sign-in, admin and the Rover tab against an in-memory API, the SMS link construction, joystick mixing and rate limiting, the obstacle-alert tiers, hysteresis and staleness, localization completeness, and two regression tests added after an integration review found that the Home note keys and the system-status document
-did not match what the backend sends). \textbf{Not verified:} building the installable package (the Android toolchain was not available on the development machine), the launch of the real SMS application, vibration and sound, the camera and gallery, secure storage, cleartext networking on a device and the look of the charts on a device.
-The Hindi, Marathi, Tamil and Kannada texts were drafted with a language model and need review by native speakers.
+\textbf{Verified:} static analysis (\texttt{flutter analyze}) is clean, all 137 automated tests pass, the Android release/debug APK was built (\texttt{GAIA-Rover-Android-APK.zip}), and end-to-end physical phone verification over private Wi-Fi LAN (\texttt{--dart-define=\allowbreak{}GAIA\_BASE\_URL=\allowbreak{}http://<LAN\_IP>:8000}) exercised live dark-theme rendering, interactive \texttt{fl\_chart} trends and coverage strips, live ESP32-CAM preview/capture, joystick UI with tiered obstacle banners, streaming Ask answers and Details sheets, leaf photo Diagnose submission and Marathi localization. \textbf{Not yet evaluated at field scale:} automated native-speaker linguistic review of Hindi/Marathi/Tamil/Kannada terminology and hardware SMS intent launch via an active GSM carrier SIM.

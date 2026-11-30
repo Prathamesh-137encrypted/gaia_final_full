@@ -47,6 +47,8 @@ def test_status_before_any_frame(client):
 
 
 def test_status_after_telemetry_includes_drive_extras_and_control(client):
+    import json
+
     reg, dev = setup(client)
     post_frame(client, dev, 1, obstacle=1, drive_l=120, drive_r=120)
     s = status(client, reg)
@@ -54,7 +56,9 @@ def test_status_after_telemetry_includes_drive_extras_and_control(client):
     assert s["distance_cm"] == 84.0 and s["obstacle"] is True and s["driving"] is True
     assert s["last_values"]["temperature"] == 26.8 and s["last_values"]["humidity"] == 64.0
     assert "mq5" not in s["last_values"] and s["last_values_at"] is not None
-    assert s["control"] == {"url": "http://testclient:82", "key": dev["control_key"]}
+    # Control key and internal rover URL must NEVER be sent to Flutter client endpoints.
+    assert s["control"] == {"available": True, "via": "backend"}
+    assert dev["control_key"] not in json.dumps(s)
     post_frame(client, dev, 2, obstacle=0, drive_l=0, drive_r=0)
     s2 = status(client, reg)
     assert s2["obstacle"] is False and s2["driving"] is False
@@ -63,8 +67,8 @@ def test_status_after_telemetry_includes_drive_extras_and_control(client):
 def test_control_key_is_stable_and_derived_not_stored(client, db):
     reg, dev = setup(client)
     post_frame(client, dev, 1)
-    k1, k2 = status(client, reg)["control"]["key"], status(client, reg)["control"]["key"]
-    assert k1 == k2 == dev["control_key"] == control_key(dev["device_id"])
+    assert status(client, reg)["control"] == {"available": True, "via": "backend"}
+    assert control_key(dev["device_id"]) == dev["control_key"] == control_key(dev["device_id"])
     cols = [c[0] for c in db.execute(sa.text(
         "SELECT column_name FROM information_schema.columns WHERE table_name = 'devices'"))]
     assert not any("control" in c for c in cols)  # derived, not stored
@@ -80,7 +84,7 @@ def test_control_is_null_when_the_device_was_not_seen_for_two_minutes(client, db
     assert s["control"] is None
     # any device request (even a camera command poll) refreshes the IP record
     assert client.get("/api/camera/command", headers=device_headers(dev)).status_code == 200
-    assert status(client, reg)["control"]["url"] == "http://testclient:82"
+    assert status(client, reg)["control"] == {"available": True, "via": "backend"}
 
 
 def test_control_key_only_for_the_farm_owner(client, db):
@@ -93,7 +97,7 @@ def test_control_key_only_for_the_farm_owner(client, db):
     device = db.get(Device, dev["device_id"])
     other_user = db.get(User, other["user"]["id"])
     owner = db.get(User, reg["user"]["id"])
-    assert rover_status(db, owner, farm, device)["control"]["key"] == dev["control_key"]
+    assert rover_status(db, owner, farm, device)["control"] == {"available": True, "via": "backend"}
     assert rover_status(db, other_user, farm, device)["control"] is None  # defence in depth
 
 
@@ -170,3 +174,103 @@ def test_camera_high_rejects_non_jpeg(client):
     reg, dev = setup(client)
     rid = client.post("/api/v1/rover/capture", headers=reg["headers"]).json()["request_id"]
     assert client.post(f"/api/camera/high?request_id={rid}", content=png_bytes(), headers=device_headers(dev)).status_code == 415
+
+
+def test_rover_proxy_drive_stop_config_state_and_security(client, db):
+    import json
+    import httpx
+    from app.api.rover import _valid_rover_host, set_rover_http_client
+
+    reg, dev = setup(client, phone="9500000010", username="proxy1")
+    other = register(client, name="Other", phone="9500000011", username="proxy2")
+    add_device(client, other)  # other farmer has a DIFFERENT rover
+
+    # Without authentication -> 401
+    assert client.post("/api/v1/rover/drive", json={"throttle": 0.5, "steer": 0.0}).status_code == 401
+    assert client.post("/api/v1/rover/stop").status_code == 401
+    assert client.get("/api/v1/rover/state").status_code == 401
+
+    # Before telemetry (no last_ip) -> 409 unavailable
+    assert client.post("/api/v1/rover/drive", headers=reg["headers"], json={"throttle": 0.5, "steer": 0.0}).status_code == 409
+
+    post_frame(client, dev, 1)
+    # Set a realistic LAN IP for the farmer's rover
+    db.execute(sa.update(Device).where(Device.id == dev["device_id"]).values(last_ip="192.168.0.123"))
+    db.commit()
+
+    seen = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append((req.method, str(req.url), req.headers.get("X-Control-Key"), req.read().decode()))
+        if req.url.path == "/api/state":
+            return httpx.Response(200, json={"distance_cm": 31.5, "obstacle": False, "driving": True, "left": 80, "right": 80, "age_ms": 40})
+        if req.url.path == "/api/config":
+            return httpx.Response(200, json={"ok": True, "obstacle_cm": 35})
+        return httpx.Response(200, json={"ok": True})
+
+    set_rover_http_client(httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+    try:
+        r_drive = client.post("/api/v1/rover/drive", headers=reg["headers"], json={"throttle": 0.6, "steer": -0.25})
+        assert r_drive.status_code == 200 and r_drive.json() == {"ok": True}
+        assert seen[-1][0] == "POST" and seen[-1][1] == "http://192.168.0.123:82/api/drive"
+        assert seen[-1][2] == dev["control_key"]
+        assert json.loads(seen[-1][3]) == {"throttle": 0.6, "steer": -0.25}
+
+        r_stop = client.post("/api/v1/rover/stop", headers=reg["headers"])
+        assert r_stop.status_code == 200 and seen[-1][1] == "http://192.168.0.123:82/api/stop"
+        assert seen[-1][2] == dev["control_key"]
+
+        r_cfg = client.post("/api/v1/rover/config", headers=reg["headers"], json={"obstacle_cm": 35})
+        assert r_cfg.status_code == 200 and json.loads(seen[-1][3]) == {"obstacle_cm": 35}
+
+        r_state = client.get("/api/v1/rover/state", headers=reg["headers"])
+        assert r_state.status_code == 200 and r_state.json()["distance_cm"] == 31.5
+
+        # Validation: out-of-range inputs rejected with 422
+        assert client.post("/api/v1/rover/drive", headers=reg["headers"], json={"throttle": 2.0, "steer": 0}).status_code == 422
+        assert client.post("/api/v1/rover/config", headers=reg["headers"], json={"obstacle_cm": 2}).status_code == 422
+
+        # Other farmer never reaches dev's IP
+        assert client.post("/api/v1/rover/stop", headers=other["headers"]).status_code == 409
+
+        # SSRF protection: loopback / link-local metadata / public IPs are rejected even if stored as last_ip
+        assert _valid_rover_host("192.168.0.123") == "192.168.0.123"
+        for unsafe_ip in ("127.0.0.1", "169.254.169.254", "0.0.0.0", "8.8.8.8", "::1"):
+            assert _valid_rover_host(unsafe_ip) is None
+            db.execute(sa.update(Device).where(Device.id == dev["device_id"]).values(last_ip=unsafe_ip))
+            db.commit()
+            assert client.post("/api/v1/rover/stop", headers=reg["headers"]).status_code == 409
+    finally:
+        set_rover_http_client(None)
+
+
+def test_rover_proxy_timeout_and_unreachable_do_not_leak_keys(client, db):
+    import httpx
+    from app.api.rover import set_rover_http_client
+
+    reg, dev = setup(client, phone="9500000012", username="proxy3")
+    post_frame(client, dev, 1)
+    db.execute(sa.update(Device).where(Device.id == dev["device_id"]).values(last_ip="192.168.0.124"))
+    db.commit()
+
+    def timeout_handler(req: httpx.Request) -> httpx.Response:
+        raise httpx.ReadTimeout("timed out", request=req)
+
+    set_rover_http_client(httpx.AsyncClient(transport=httpx.MockTransport(timeout_handler)))
+    try:
+        r = client.post("/api/v1/rover/stop", headers=reg["headers"])
+        assert r.status_code == 504 and r.json()["detail"] == "rover_timeout"
+        assert dev["control_key"] not in r.text
+    finally:
+        set_rover_http_client(None)
+
+    def down_handler(req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=req)
+
+    set_rover_http_client(httpx.AsyncClient(transport=httpx.MockTransport(down_handler)))
+    try:
+        r = client.get("/api/v1/rover/state", headers=reg["headers"])
+        assert r.status_code == 502 and r.json()["detail"] == "rover_unreachable"
+        assert dev["control_key"] not in r.text
+    finally:
+        set_rover_http_client(None)

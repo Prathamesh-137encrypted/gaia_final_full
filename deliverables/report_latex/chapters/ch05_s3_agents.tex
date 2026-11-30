@@ -1,6 +1,6 @@
 \section{Agents Implementation}\label{sec:c5-agents}
 
-The agent service is a FastAPI application of about 5,300 lines of Python, with about 2,600 lines of tests. It uses LangGraph for the agent graphs, LangChain's OpenAI-compatible and Gemini chat adapters, SQLAlchemy with psycopg for the database views, \texttt{httpx} for external services and Pillow for images.
+The agent service is a FastAPI application of 6,422 lines across 45 Python files under \texttt{gaia\_agents/}, backed by 14 test suites. It uses LangGraph for the agent graphs, LangChain's OpenAI-compatible and Gemini chat adapters, SQLAlchemy with psycopg for the RLS-protected database views, PyTorch, Transformers, PEFT and bitsandbytes for local hybrid leaf diagnosis, \texttt{httpx} for external services and Pillow for image preprocessing.
 It is stateless and keeps nothing between requests except a small translation cache and the cached health of the model servers.
 
 \subsection{Package Structure}
@@ -10,7 +10,7 @@ It is stateless and keeps nothing between requests except a small translation ca
 \caption{Packages of the agent service.}
 \label{tab:c5-agent-modules}
 \small
-\begin{tabular}{|P{3.4cm}|P{9.2cm}|}
+\begin{tabular}{|P{3.8cm}|P{8.8cm}|}
 \hline
 \textbf{Package} & \textbf{Responsibility}\\\hline
 \texttt{api/routes.py}, \texttt{main.py} & endpoints, service-key authentication, SSE, application factory\\\hline
@@ -20,14 +20,14 @@ It is stateless and keeps nothing between requests except a small translation ca
 \texttt{data/} & the view provider (SQL), sensor registry, time resolution, backend embedding client\\\hline
 \texttt{display/} & display blocks, deterministic templates (five languages), numeric guardrail\\\hline
 \texttt{translate/} & script detection, placeholders, adapters, translation service\\\hline
-\texttt{vision/} & image preparation, vision-language model call, optional classifier hook\\\hline
+\texttt{vision/} & image quality checks, calibrated ConvNeXt classifier, \texttt{Qwen3-VL-2B} QLoRA hybrid engine, GPU semaphore\\\hline
 \texttt{capabilities.py}, \texttt{config.py}, \texttt{container.py} & readiness document, settings, dependency wiring\\\hline
 \end{tabular}
 \end{table}
 
 \subsection{Endpoints and Authentication}
 
-The service exposes \texttt{POST /internal/v1/agent-a/chat} (JSON or server-sent events, chosen by the \texttt{Accept} header), \texttt{POST /internal/v1/agent-b/diagnose} (multipart), \texttt{POST /internal/v1/translate}, \texttt{GET /readiness} and \texttt{GET /capabilities}, plus an unauthenticated \texttt{GET /health} for process supervision.
+The service exposes \texttt{POST} \code{/internal/v1/agent-a/chat} (JSON or SSE, chosen by the \texttt{Accept} header), \texttt{POST} \code{/internal/v1/agent-b/diagnose} (multipart), \texttt{POST} \code{/internal/v1/translate}, \code{GET /readiness} and \code{GET /capabilities}, plus an unauthenticated \code{GET /health} for supervision.
 Everything except \texttt{/health} requires the service key as a bearer token, and without a configured key every protected endpoint answers \texttt{503}; the interactive documentation pages are disabled. The request language overrides the context language if they differ.
 
 \subsection{Agent A with LangGraph}
@@ -51,7 +51,7 @@ If the output is unreadable, the keyword groups are used, and if there are none,
 
 \subsection{The Database Provider}
 
-All database access is in one class, \texttt{PostgresViewProvider}. Its queries are fixed text templates with bound parameters. The farm identifier is always a bound parameter taken from the trusted context, ranges are half-open, and results are capped. The engine has a small pool, a connect timeout and the connection options \texttt{statement\_timeout} and read-only transactions, so a runaway query is cancelled after five seconds.
+All database access is isolated in \texttt{PostgresViewProvider}. Before running queries over the five \texttt{agent\_*} views, the provider executes transaction-local \texttt{set\_config} scoping (\texttt{app.current\_farm\_id}) alongside explicit bound \texttt{WHERE farm\_id = :farm\_id} parameters so both view predicates and PostgreSQL RLS fail closed if unscoped. Its SQL queries remain fixed templates with allow-listed sensors and clamped time/row bounds, read-only transactions and a five-second \texttt{statement\_timeout}.
 The central template, which computes exact statistics over closed windows, is:
 
 \begin{lstlisting}
@@ -97,12 +97,10 @@ The guardrail then splits the model's advice into sentences and rejects any sent
 Detection counts characters by Unicode script and compares the share of English words for Latin text. The service wraps the adapters (Azure, Google, Bhashini, Gemini and the local Qwen) in the order given by the environment, skipping those without keys, and caches results. Before translation, numbers, units and listed terms are replaced by opaque markers by the placeholder module;
 afterwards, the restore step checks that every marker is present exactly once and rebuilds the text. A failed check sends the text to the next adapter; when all fail, the English text is returned with a warning.
 
-\subsection{Agent B}
+\subsection{Agent B and Hybrid Vision Execution}
 
-Agent B is implemented as a graph with the nodes validate, classify, VLM, decide, second opinion, context, research and compose. \texttt{prepare\_image} verifies that the upload is an image, corrects its orientation, limits its size to 1280 pixels on the longer side and converts it to JPEG. The prompt asks for strict JSON with the fields listed in Section~\ref{sec:c4-agents};
-\texttt{normalise} enforces invariants in code, for example that a non-plant image is always \texttt{uncertain}, and a single repair attempt is made if the JSON is invalid. The compose node writes the visual notes from templates and keeps the environment block separate with its note.
+Agent B compiles an eight-node LangGraph pipeline (validate, classify, VLM, decide, second opinion, context, research, compose). \texttt{prepare\_image} validates the upload, applies EXIF orientation correction, resizes oversized inputs and passes RGB tensors to \texttt{HybridVisionEngine} (\code{vision/hybrid_engine.py}). Inside one \code{threading.Semaphore} guard (\code{GAIA_GPU_CONCURRENCY=1}) and a 2.2\,GB commit/VRAM safety check, Stage 1 (\texttt{ConvNeXtCheckpointClassifier}) scores 169 Maharashtra classes ($T=1.1943$, $320\times320$, crop-hint masking) and Stage 2 (\code{Qwen3-VL-2B-Instruct-bnb-4bit} + QLoRA adapter) emits observable leaf traits and structured JSON. Confidence/margin gates ($<0.70$ or margin $<0.20$) emit cautious \texttt{uncertain} findings and recapture hints. When host memory limits QLoRA loading alongside an active 4B chat server, Agent B raises \texttt{HybridVisionUnavailable} and falls back cleanly or reports \texttt{unavailable} while keeping 6-hour environment context and university-extension research separated.
 
 \subsection{Configuration and Tests}
 
-The configuration is read from environment variables (Appendix~E). There are 255 automated tests, grouped as follows: Agent A (19), Agent B (18), API and authentication (26), configuration (6), display and templates (32), providers (14), planner and guardrails (19), database provider against a real PostgreSQL (24), router (15), time resolution (18), tools (42) and translation (22).
-They use a stub language model and stub HTTP services. They were not run against a live llama.cpp server, Gemini, the translation providers or the external web services, which remains to be verified.
+Configuration is read from environment variables (Appendix~E). There are 267 automated tests across 14 files: Agent A (19), unified Agent A contracts (6), Agent B (18), Hybrid Agent B pipeline and gates (5), API and authentication (26), configuration (6), display and templates (32), LLM providers (14), planner and guardrails (19), PostgreSQL provider with RLS/view checks (25), router (15), time resolution (18), tools (42) and translation (22). All unit/contract tests pass under Python 3.13.7, complemented by live inference runs with \texttt{Qwen3-VL-4B}, \texttt{ConvNeXt-Tiny} + \texttt{Qwen3-VL-2B} QLoRA and live web/policy/extension tools (Chapters~\ref{ch:testing} and~\ref{ch:results}).

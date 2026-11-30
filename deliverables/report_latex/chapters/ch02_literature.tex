@@ -1,4 +1,4 @@
-﻿\chapter{Literature Survey}\label{ch:literature}
+\chapter{Literature Survey}\label{ch:literature}
 
 This chapter reviews published work relevant to GAIA in six areas: machine learning in agriculture, language models for
 agricultural question answering, vision-language models for plant disease, confidence and uncertainty, agentic AI with tool
@@ -121,7 +121,7 @@ Four approaches are commonly used to adapt a general model to a domain. Table~\r
 \textbf{Approach} & \textbf{Strengths} & \textbf{Weaknesses for GAIA} & \textbf{Used?}\\\hline
 Plain prompting & Simple, cheap & Cannot know the farm's data & Only for small talk\\\hline
 Retrieval-augmented generation~\cite{lewis2020rag} & Uses fresh private data; answers can cite sources & Needs good retrieval; model can still ignore context & Yes (meaning retrieval)\\\hline
-Fine-tuning & Learns style or domain vocabulary & Cannot absorb live sensor data; needs data and compute & No\\\hline
+Fine-tuning & Learns crop pathology vocabulary and structured diagnostic style & Cannot replace live sensor queries; requires careful quantization on edge GPUs & Yes (Stage 2 QLoRA~\cite{dettmers2023qlora} + ConvNeXt~\cite{liu2022convnext} in Agent B)\\\hline
 Agents with tools~\cite{yao2023react} & Can decide what to look up & Unbounded loops, cost, harder to test & Yes, bounded and validated\\\hline
 \end{tabular}
 \end{table}
@@ -133,7 +133,7 @@ Agents with tools~\cite{yao2023react} & Can decide what to look up & Unbounded l
 \caption{Related systems compared with GAIA, based on the cited publications. A dash means the publication does not report the feature and no claim is made.}
 \label{tab:related}
 \small
-\begin{tabular}{|P{3.0cm}|P{1.6cm}|P{1.6cm}|P{1.8cm}|P{1.8cm}|P{1.9cm}|}
+\begin{tabular}{|P{3.05cm}|P{1.65cm}|P{1.75cm}|P{1.75cm}|P{1.75cm}|P{1.75cm}|}
 \hline
 \textbf{System} & \textbf{Image diagnosis} & \textbf{Language Q\&A} & \textbf{Tools / retrieval} & \textbf{Own live sensor data} & \textbf{Explains data gaps}\\\hline
 Plantix~\cite{plantix} & Yes & -- & -- & No & No\\\hline

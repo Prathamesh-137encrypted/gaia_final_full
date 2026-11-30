@@ -87,21 +87,21 @@ Backend -> Agents: REST with service key + trusted context (farm_id, language, h
   Why this design: no paid SMS gateway, human vetting for a farmers-only app, Android-only prototype; DLT registration/third-party gateways were considered and left as a future driver.
 - Database: agents use a read-only role limited to 5 views, no personal data in views, statement timeout 5 s, connection limit 5. **Honest limitation:** farm filtering for the agents is enforced in tool code, not by the database
   (direct DB credentials on the agents machine could read other farms' views) — documented as accepted for the demo.
-- Rover: device key (hashed) for telemetry; derived control key for driving; admin registers rovers.
+- Rover: device key (hashed) for telemetry; HMAC-derived control key applied server-side by the Backend proxy (`X-Control-Key` never leaves to Flutter); admin registers rovers.
 
-## App (Flutter, Android only)
-Sign in / Sign up (language picker) / waiting-for-approval / OTP / set credentials; tabs: **Home** (rover status, sensor tiles with sparklines and band chips, one note), **Ask** (chat with stage chips, display blocks, Details),
-**Diagnose** (photo or rover capture, result card), **Rover** (live preview, sensor switch cards with warm-up, capture, joystick, STOP, obstacle banner and distance chip); **Profile** (name, username, phone, language, theme light/dark/system, farm);
-**Admin** (active users, pending requests, Send OTP, users, register rover with device/control keys). Static text via localization files for 5 languages (hi/mr/ta/kn wording needs native-speaker review); native digits are a future seam.
-UI principle: minimal data — numbers, short text, graphs; verbose content only behind Details.
+## App (Flutter, Android)
+Sign in / Sign up (language picker) / waiting-for-approval / OTP / set credentials; tabs: **Home** (rover status, sensor tiles with sparklines and band chips, alerts/notes), **Ask** (streaming chat with stage chips, display blocks, Details),
+**Diagnose** (photo or rover capture, hybrid result card + separated 6h telemetry chart), **Rover** (live preview, sensor switch cards with warm-up, capture, proxied joystick, STOP, obstacle banner and distance chip); **Profile** (name, username, phone, language, theme light/dark/system, farm);
+**Admin** (active users, pending requests, Send OTP, users, register rover with masked device key). Static text via localization files for 5 languages (hi/mr/ta/kn agronomy terms benefit from native-speaker review); native digits are a future seam.
+UI principle: minimal data — numbers, short text, graphs; verbose content only behind Details. LAN HTTP cleartext is enabled only in `src/debug/AndroidManifest.xml`, preserving release TLS.
 
-## Verification status (be exact)
-- Backend: 125 automated tests pass against a real PostgreSQL (+pgvector) test database; verified live with seeded data and a rover simulator. Embedding provider `llamacpp` only against a mock server; PowerShell helper scripts only syntax-checked.
-- Agents: 255 automated tests pass (including real-Postgres tests of the views and a read-only role). NOT verified: live llama-server/Qwen tool calling, Gemini, Azure/Google/Bhashini, DuckDuckGo/Open-Meteo/Overpass over the network, native-speaker review of translations.
-- Frontend: `flutter analyze` clean and 127 automated tests pass (models, parsers, SSE, widget flows with a fake API, admin SMS URL building, joystick mixing/rate limiting, obstacle-alert tiers/hysteresis/stale logic, localization completeness across the 5 ARB files).
-  NOT verified: APK build (Android toolchain/JAVA_HOME not set up here), real SMS launch, haptics, camera, secure storage, how charts look on a device. See frontend/DEVIATIONS.md.
-- Firmware: written from the tested sketches; **not compiled, drive code never run on hardware**.
-- End-to-end system test (backend + agents + simulator) and any latency/accuracy numbers: **only cite numbers that appear in the repository's test output or in `deliverables/RESULTS_MEASURED.md` if it exists.**
+## Verification status (consolidated baseline + live runs)
+- Backend (`Python 3.13.7`): `pytest` passes **131 automated tests** across 12 files against PostgreSQL + `pgvector` (including Alembic baseline `0001_baseline_schema.py`, PostgreSQL RLS `rls.sql`, `NOBYPASSRLS`, `Idempotency-Key`, and authenticated LAN rover proxy `app/api/rover.py`).
+- Agents (`Python 3.13.7`): `pytest` passes **267 automated tests** across 14 files (`test_hybrid_agent_b.py`, `test_unified_agent_a.py`, `test_provider_db.py` with `app.current_farm_id` RLS scoping, templates/guardrails, translation, router).
+- Integration & Live Runs: 18 DB provider checks + 28 HTTP checks pass; verified live with `EmbeddingGemma-300M-Q8_0` (`:11436`, 17/17 768-d chunks), `Qwen3-VL-4B-Instruct` (`:11435`, `-ngl 0`, 34.3 s Policy RAG, 47.4 s Weather check, Marathi round-trip translation), and standalone CUDA Hybrid Agent B (`ConvNeXt-Tiny` + `Qwen3-VL-2B` QLoRA, 0.99 confidence, 57.1 s; safe 30 % co-resident commit-memory fallback 131.6 s).
+- Frontend: `flutter analyze` clean and **137 automated tests** pass; Android APK (`GAIA-Rover-Android-APK.zip`) built and verified live on a physical Android phone over Wi-Fi LAN (`--dart-define=GAIA_BASE_URL=http://<LAN_IP>:8000`).
+- Firmware: `nano_controller.ino` and `esp32cam_rover.ino` compiled, flashed, and verified live on assembled 2WD rover hardware (`4x18650`, `LM2596S` 5 V buck, `L298N`, `DHT11`, `MQ-5/6`, rear 2-prong soil probe, `HC-SR04`, `ESP32-CAM`) for live camera, telemetry, switches, obstacle tiers (11–45 cm), and joystick UI. (Timed wheel-lift failsafe bench logs, GSM carrier SMS dispatch, multi-week field endurance, and native-speaker ARB review remain open future work.)
+- **Total automated suite: 535 passed (0 failed)**; live latency/output numbers cite observed runs in `deliverables/RESULTS_MEASURED.md`.
 - The earlier legacy system (E:\GAIA_MDM-main) had a measured evaluation (ten-question RAG benchmark: planner/numeric recall/citation 100 % offline; local-LLM run with gemma4:e4b) — it may be cited as *legacy prototype* results only, clearly labelled as such.
 
 ## Report format rules (department)

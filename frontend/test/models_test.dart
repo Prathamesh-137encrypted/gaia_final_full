@@ -243,11 +243,11 @@ void main() {
       expect(s.sessionOpen, isFalse);
     });
 
-    test('control url and key are parsed', () {
+    test('proxied control availability is parsed without holding any secret key', () {
       final s = RoverStatus.fromJson({
         'online': true,
         'device_id': 'rover-01',
-        'control': {'url': 'http://192.168.1.50:82', 'key': 'abc'},
+        'control': {'available': true, 'via': 'backend'},
         'session': {'open': true},
         'distance_cm': 44.0,
         'obstacle': true,
@@ -256,8 +256,8 @@ void main() {
           'mq5': {'desired': true, 'reported': true, 'warming_until': '2099-01-01T00:00:00Z'},
         },
       });
-      expect(s.control!.url, 'http://192.168.1.50:82');
-      expect(s.control!.key, 'abc');
+      expect(s.control!.available, isTrue);
+      expect(s.control!.via, 'backend');
       expect(s.sessionOpen, isTrue);
       expect(s.distanceCm, 44.0);
       expect(s.obstacle, isTrue);
@@ -265,8 +265,9 @@ void main() {
       expect(s.switches['mq5']!.warmingSeconds(), greaterThan(0));
     });
 
-    test('a control block missing its key is treated as no control', () {
-      expect(ControlInfo.tryParse({'url': 'http://x:82'}), isNull);
+    test('missing or unavailable control block is treated as no control', () {
+      expect(ControlInfo.tryParse({'available': false}), isNull);
+      expect(ControlInfo.tryParse({'url': 'http://x:82', 'key': 'secret'}), isNull);
       expect(ControlInfo.tryParse('nope'), isNull);
     });
 

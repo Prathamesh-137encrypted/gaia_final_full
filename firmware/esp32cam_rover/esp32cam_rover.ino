@@ -49,7 +49,7 @@ const char* WIFI_PASSWORD = "YOUR_HOTSPOT_PASSWORD";
 
 // Use your laptop's Wi-Fi IPv4 address from ipconfig.
 // Do NOT use 127.0.0.1 or localhost here.
-const char* BACKEND_BASE_URL = "http://10.206.66.137:8000";
+const char* BACKEND_BASE_URL = "http://192.168.0.247:8000";
 
 // Rover key issued by the GAIA admin panel (Admin -> Register rover). Sent as X-Device-Key.
 const char* DEVICE_KEY = "REPLACE_WITH_DEVICE_KEY";

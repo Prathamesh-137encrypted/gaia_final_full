@@ -16,12 +16,12 @@
 \usepackage{mathptmx}                      % Times Roman text and math
 \usepackage[scaled=.90]{helvet}
 \usepackage{courier}
-\usepackage[a4paper,top=23.4mm,left=37mm,bottom=32mm,right=23.4mm,footskip=14mm]{geometry}
+\usepackage{textcomp}
+\usepackage[a4paper,top=23.4mm,left=37mm,bottom=32mm,right=23.4mm,headheight=15pt,footskip=14mm]{geometry}
 \usepackage{setspace}
 \onehalfspacing                             % 1.5 line spacing
 \setlength{\parindent}{5ex}                 % five-space paragraph indentation
 \setlength{\parskip}{12pt plus 1pt minus 1pt} % single line space between paragraphs
-\usepackage{microtype}
 % allow line breaks after escaped underscores so long identifiers in \texttt{} and tables do not overflow
 \renewcommand{\_}{\textunderscore\allowbreak{}}
 \setlength{\emergencystretch}{3em}          % avoids lines running into the margin
@@ -32,29 +32,18 @@
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{caption}
-\usepackage{booktabs}
 \usepackage{array}
-\usepackage{tabularx}
 \usepackage{longtable}
-\usepackage{multirow}
 \usepackage{amsmath,amssymb}
 \usepackage{enumitem}
-\usepackage[table]{xcolor}
+\usepackage{xcolor}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{listings}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds,decorations.pathreplacing,matrix,patterns,shadows,shapes.misc,shapes.symbols,chains}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
-\usepackage{subcaption}
-\usepackage{makecell}
-\usepackage{pifont}
-\usepackage{adjustbox}
-\usepackage{pgfplots}
-\pgfplotsset{compat=1.16}
 
 \setlist{itemsep=2pt,parsep=0pt,topsep=4pt}
 \setlist[itemize]{leftmargin=2em}
@@ -104,7 +93,9 @@
 \captionsetup[figure]{position=below}
 \renewcommand{\arraystretch}{1.25}
 \usepackage{ragged2e}
-\newcolumntype{P}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\def\UrlBreaks{\do\/\do-\do\_\do\.\do\?}
+\newcommand{\code}[1]{\nolinkurl{#1}}
 
 % ---------------------------------------------------------------------------
 % Listings
@@ -112,25 +103,6 @@
 \lstset{basicstyle=\ttfamily\fontsize{9}{10.5}\selectfont,frame=single,breaklines=true,
         columns=fullflexible,keepspaces=true,showstringspaces=false,
         xleftmargin=0pt,framexleftmargin=0pt,aboveskip=6pt,belowskip=6pt}
-
-% ---------------------------------------------------------------------------
-% Diagram styles (black and white, vector, editable)
-% ---------------------------------------------------------------------------
-\newcommand{\dgfont}{\fontsize{9}{10.5}\selectfont}
-\tikzset{
-  nohyph/.style={},
-  box/.style={nohyph,draw,rectangle,rounded corners=1.5pt,minimum height=7.5mm,align=center,font=\dgfont,fill=white,inner sep=3pt},
-  gbox/.style={box,fill=black!10},
-  dbox/.style={box,fill=black!22},
-  dsh/.style={box,dashed},
-  db/.style={nohyph,draw,cylinder,shape border rotate=90,aspect=0.25,minimum height=11mm,align=center,font=\dgfont,fill=black!10,inner sep=2pt},
-  arr/.style={-{Stealth[length=2.2mm]},thick},
-  darr/.style={-{Stealth[length=2.2mm]},thick,dashed},
-  barr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]},thick},
-  lbl/.style={font=\fontsize{7.5}{9}\selectfont,fill=white,inner sep=1pt},
-  zone/.style={draw,rounded corners=3pt,dashed,inner sep=7pt},
-  zlbl/.style={font=\fontsize{8}{9}\selectfont\bfseries,fill=white,inner sep=1pt},
-}
 
 % ============================================================================
 %  EDIT HERE: project identity (used on the cover page and the certificate)
@@ -149,7 +121,7 @@
 
 % Draft mode highlights every spot you still have to fill in (names, photos, results).
 % Set \draftfalse before printing the final copy.
-\newif\ifdraft \drafttrue
+\newif\ifdraft \draftfalse
 \newcommand{\placeholder}[1]{\ifdraft\colorbox{yellow}{#1}\else #1\fi}
 % \placeholderblock: a highlighted paragraph that wraps (for long instructions); \blank{width}: an empty field to fill in
 \newcommand{\placeholderblock}[1]{\ifdraft\par\noindent\colorbox{yellow}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{#1}}\par\else #1\fi}
@@ -161,9 +133,6 @@
   \IfFileExists{figures/#2}%
     {\includegraphics[width=#3\linewidth]{figures/#2}}%
     {\fbox{\parbox[c][#1][c]{#3\linewidth}{\centering\small\placeholderblock{\centering Insert image: #4}\vspace{2pt}{\ttfamily\fontsize{7}{8}\selectfont\detokenize{figures/#2}}}}}}
-
-% \scaledtikz{...}: shrink a diagram to the text width if it is wider
-\newcommand{\scaledtikz}[1]{\begingroup\hyphenpenalty=10000\relax\exhyphenpenalty=10000\relax\resizebox{\linewidth}{!}{#1}\endgroup}
 
 \begin{document}
 

@@ -1,15 +1,15 @@
 <#
 .SYNOPSIS
-  Start llama.cpp's llama-server with the Qwen3-VL GGUF (text + tool calling + vision) on 127.0.0.1:11435.
+  Start llama.cpp's llama-server with Qwen3-VL-4B-Instruct GGUF (text + tool calling + vision) on 127.0.0.1:11435.
 
 .DESCRIPTION
-  Uses the existing GGUF files; downloads nothing. --jinja enables native tool calling, --mmproj enables vision.
-  Runs in the background (PID in .run\llama.pid, log in .run\llama.log) and waits for /health.
-  Safe to run repeatedly: if our llama-server is already up it just reports status.
+  Uses existing local GGUF files (agents\models or the local HuggingFace hub cache); downloads nothing.
+  Defaults to -GpuLayers 0 (CPU offload) on 4 GB VRAM hosts so GPU VRAM stays reserved for Hybrid Agent B.
+  Pass -GpuLayers 99 on GPUs with ample VRAM. Runs in the background (.run\llama.pid / .run\llama.log).
 
 .EXAMPLE
-  .\scripts\start_llama.ps1 -LlamaServer "C:\llama.cpp\llama-server.exe"
-  .\scripts\start_llama.ps1 -LlamaServer .\llama-server.exe -GpuLayers 0     # CPU only
+  .\scripts\start_llama.ps1
+  .\scripts\start_llama.ps1 -LlamaServer "C:\llama.cpp\llama-server.exe" -GpuLayers 0
 #>
 param(
     [string]$LlamaServer = $env:LLAMA_SERVER,
@@ -17,7 +17,7 @@ param(
     [string]$MmProj = "",
     [int]$Port = 11435,
     [int]$Context = 8192,
-    [int]$GpuLayers = 99,
+    [int]$GpuLayers = 0,
     [int]$WaitSeconds = 180
 )
 $ErrorActionPreference = "Stop"
@@ -33,18 +33,40 @@ function Test-Health {
 }
 
 if (Test-Health) { Write-Host "llama-server already healthy on port $Port."; exit 0 }
+
+if (-not $LlamaServer -or -not (Test-Path $LlamaServer)) {
+    $cmd = Get-Command llama-server -ErrorAction SilentlyContinue
+    if ($cmd) { $LlamaServer = $cmd.Source }
+}
+if (-not $LlamaServer -or -not (Test-Path $LlamaServer)) {
+    $wingetPkg = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
+    $found = Get-ChildItem $wingetPkg -Filter "llama-server.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($found) { $LlamaServer = $found.FullName }
+}
 if (-not $LlamaServer -or -not (Test-Path $LlamaServer)) {
     throw "llama-server.exe not found. Pass -LlamaServer <path> or set `$env:LLAMA_SERVER."
 }
-$models = Join-Path $root "models"
-if (-not $Model) { $Model = (Get-ChildItem $models -Filter "*Q4_K_M*.gguf" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch "mmproj" } | Select-Object -First 1).FullName }
-if (-not $MmProj) { $MmProj = (Get-ChildItem $models -Filter "*mmproj*.gguf" -ErrorAction SilentlyContinue | Select-Object -First 1).FullName }
-if (-not $Model -or -not (Test-Path $Model)) { throw "Model GGUF not found in $models. Run scripts\setup_models.ps1 first (or pass -Model)." }
-if (-not $MmProj -or -not (Test-Path $MmProj)) { throw "mmproj GGUF not found in $models (needed for vision). Run scripts\setup_models.ps1 (or pass -MmProj)." }
+
+$hfGguf = Join-Path $env:USERPROFILE ".cache\huggingface\hub\models--unsloth--Qwen3-VL-4B-Instruct-GGUF"
+$searchRoots = @((Join-Path $root "models"), $hfGguf) | Where-Object { Test-Path $_ }
+if (-not $Model) {
+    foreach ($dir in $searchRoots) {
+        $cand = Get-ChildItem $dir -Filter "*Q4_K_M*.gguf" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch "mmproj" } | Select-Object -First 1
+        if ($cand) { $Model = $cand.FullName; break }
+    }
+}
+if (-not $MmProj) {
+    foreach ($dir in $searchRoots) {
+        $cand = Get-ChildItem $dir -Filter "*mmproj*.gguf" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($cand) { $MmProj = $cand.FullName; break }
+    }
+}
+if (-not $Model -or -not (Test-Path $Model)) { throw "Model GGUF not found in agents\models or $hfGguf. Pass -Model explicitly." }
+if (-not $MmProj -or -not (Test-Path $MmProj)) { throw "mmproj GGUF not found in agents\models or $hfGguf (needed for vision). Pass -MmProj explicitly." }
 
 $argsList = @("-m", $Model, "--mmproj", $MmProj, "--host", "127.0.0.1", "--port", $Port, "--jinja",
               "-c", $Context, "-ngl", $GpuLayers)
-Write-Host "Starting llama-server ($(Split-Path $Model -Leaf)) on port $Port ..."
+Write-Host "Starting llama-server ($(Split-Path $Model -Leaf), -ngl $GpuLayers) on port $Port ..."
 $p = Start-Process -FilePath $LlamaServer -ArgumentList $argsList -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput $logFile -RedirectStandardError ($logFile + ".err")
 $p.Id | Set-Content $pidFile

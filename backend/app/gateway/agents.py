@@ -92,8 +92,11 @@ class AgentsClient:
         self._cap: tuple[float, dict] | None = None
         self._lock = threading.Lock()
 
-    def _headers(self, **extra: str) -> dict:
-        return {"Authorization": f"Bearer {self.key}", **extra}
+    def _headers(self, request_id: str | None = None, **extra: str) -> dict:
+        hdrs = {"Authorization": f"Bearer {self.key}", "X-GAIA-Service-Token": self.key, **extra}
+        if request_id:
+            hdrs["X-Request-Id"] = request_id
+        return hdrs
 
     def _wrap(self, exc: Exception) -> AgentError:
         if isinstance(exc, httpx.TimeoutException):
@@ -113,7 +116,8 @@ class AgentsClient:
     def chat(self, payload: dict) -> dict:
         try:
             r = self._client.post(f"{self.base}/internal/v1/agent-a/chat", json=payload,
-                                  headers=self._headers(Accept="application/json"))
+                                  headers=self._headers(request_id=payload.get("request_id"),
+                                                        Accept="application/json"))
         except httpx.HTTPError as exc:
             raise self._wrap(exc) from exc
         return validate_response(self._json(r))
@@ -121,7 +125,8 @@ class AgentsClient:
     def chat_stream(self, payload: dict) -> Iterator[tuple[str, dict]]:
         try:
             with self._client.stream("POST", f"{self.base}/internal/v1/agent-a/chat", json=payload,
-                                     headers=self._headers(Accept="text/event-stream")) as r:
+                                     headers=self._headers(request_id=payload.get("request_id"),
+                                                           Accept="text/event-stream")) as r:
                 if r.status_code in (401, 403):
                     raise AgentError("agent_auth_failed")
                 if r.status_code >= 400:
@@ -144,7 +149,7 @@ class AgentsClient:
             r = self._client.post(
                 f"{self.base}/internal/v1/agent-b/diagnose",
                 files={"image": (filename, image, content_type)}, data={"payload": json.dumps(payload)},
-                headers=self._headers())
+                headers=self._headers(request_id=payload.get("request_id")))
         except httpx.HTTPError as exc:
             raise self._wrap(exc) from exc
         return validate_response(self._json(r))
@@ -168,7 +173,7 @@ class AgentsClient:
                 return self._cap[1]
         try:
             r = self._client.get(f"{self.base}/capabilities", headers=self._headers(),
-                                 timeout=httpx.Timeout(3.0, connect=2.0))
+                                 timeout=httpx.Timeout(6.0, connect=2.0))
             if r.status_code >= 400:
                 res = {"reachable": False, "error": f"http_{r.status_code}"}
             else:

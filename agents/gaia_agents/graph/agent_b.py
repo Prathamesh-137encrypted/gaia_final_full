@@ -25,12 +25,14 @@ from ..llm.router import LLMUnavailable
 from ..schemas import AgentBResponse, DiagnosePayload, Visual
 from ..tools.base import ToolContext
 from ..vision import vlm
+from ..vision.hybrid_engine import HybridVisionUnavailable
 
 
 class BState(TypedDict, total=False):
     prepared: Any
     classifier_hint: str | None
     classifier_info: dict
+    hybrid_extra: dict
     visual: dict
     route: dict
     decision: dict
@@ -88,24 +90,72 @@ def build_graph():
             return {"response": _error_response(run, state, "error", f"image_rejected:{exc.code}", "image_rejected")}
         return {"prepared": prepared}
 
+    def _use_hybrid(run: BRun) -> bool:
+        mode = run.services.settings.vision_mode
+        eng = run.services.hybrid_engine
+        if mode == "llamacpp_vlm" or eng is None:
+            return False
+        if mode == "hybrid_local":
+            return True
+        return eng.configured
+
     async def classify(state: BState, config) -> BState:
         run: BRun = config["configurable"]["run"]
+        if _use_hybrid(run):
+            return {"classifier_hint": None, "classifier_info": {"enabled": True, "mode": "hybrid_stage1"}}
         clf = run.services.classifier
         if clf is None:
             return {"classifier_hint": None, "classifier_info": {"enabled": False,
                                                                  "reason": run.services.classifier_reason}}
         try:
-            res = await asyncio.to_thread(clf.predict, state["prepared"].pil)
+            try:
+                res = await asyncio.to_thread(clf.predict, state["prepared"].pil, run.payload.crop_hint)
+            except TypeError:
+                res = await asyncio.to_thread(clf.predict, state["prepared"].pil)
         except Exception:  # noqa: BLE001
             run.ctx.warn("classifier_failed")
             return {"classifier_hint": None, "classifier_info": {"enabled": True, "error": "predict_failed"}}
         hint = f"{res.label} (p={res.score:.2f})"
-        return {"classifier_hint": hint, "classifier_info": {"enabled": True, "name": clf.name, "label": res.label,
-                                                            "score": round(res.score, 3),
-                                                            "top": [(l, round(s, 3)) for l, s in res.top]}}
+        info: dict[str, Any] = {
+            "enabled": True,
+            "name": clf.name,
+            "label": res.label,
+            "score": round(res.score, 3),
+            "top": [(lbl, round(sc, 3)) for lbl, sc in res.top],
+        }
+        if getattr(res, "candidates", None):
+            info["candidates"] = res.candidates
+        return {"classifier_hint": hint, "classifier_info": info}
 
     async def vlm_node(state: BState, config) -> BState:
         run: BRun = config["configurable"]["run"]
+        eng = run.services.hybrid_engine
+        if _use_hybrid(run) and eng is not None:
+            try:
+                visual, h_extra = await eng.diagnose(state["prepared"].pil, run.payload.crop_hint)
+                clf_info = {
+                    "enabled": bool(h_extra.get("classifier_used")),
+                    "mode": visual.hybrid_mode,
+                    "top_candidates": visual.top_candidates,
+                }
+                return {
+                    "visual": visual.model_dump(),
+                    "route": h_extra.get("route", {"name": "hybrid_local"}),
+                    "classifier_info": clf_info,
+                    "hybrid_extra": h_extra,
+                }
+            except HybridVisionUnavailable as exc:
+                run.ctx.warn(f"hybrid_vision_unavailable:{exc.code}")
+                if run.services.settings.vision_mode == "hybrid_local":
+                    return {
+                        "response": _error_response(
+                            run,
+                            {"route": {"reason": exc.code}},
+                            "unavailable",
+                            "vision_model_unavailable",
+                            "headline_unavailable",
+                        )
+                    }
         try:
             visual, route = await vlm.analyze(run.services.vision_router, state["prepared"], run.payload.crop_hint,
                                               state.get("classifier_hint"))
@@ -184,6 +234,8 @@ def build_graph():
         elif decision["uncertain"]:
             advice_en = ("The result is uncertain. Retake a sharp close-up of the leaf in daylight, and ask your "
                          "local agriculture extension officer if the problem spreads.")
+            if v.recommended_capture:
+                advice_en = f"{advice_en} {v.recommended_capture[0]}"
         elif v.health_status == "healthy":
             advice_en = "No clear problem is visible. Keep monitoring the crop regularly."
         else:
@@ -239,6 +291,8 @@ def build_graph():
         follow = []
         if not v.is_plant or decision["uncertain"]:
             follow.append(i18n.t(lang, "fu_recapture"))
+            if v.recommended_capture and lang == "en":
+                follow.append(v.recommended_capture[0][:120])
         elif v.health_status == "unhealthy":
             follow.append(i18n.t(lang, "fu_remedy"))
         display = {"headline": headline, "notes": notes[:3], "charts": charts, "badges": badges, "advice": advice,
@@ -247,14 +301,17 @@ def build_graph():
                "note": i18n.t(lang, "diag_env") if state.get("context_ok") else ""}
         research = {"remedies": remedies, "verification": state.get("verification", []),
                     "sources": ctx.sources}
-        details = _details(run, state, {
+        extra_meta: dict[str, Any] = {
             "decision": decision, "classifier": state.get("classifier_info"),
             "image": {"width": state["prepared"].width, "height": state["prepared"].height,
                       "sharpness": state["prepared"].sharpness, "brightness": state["prepared"].brightness,
                       "quality": state["prepared"].quality},
             "second_opinion": ctx.extra.get("second_opinion"),
             "route_extra": {k: route.get(k) for k in ("repaired", "parse_failed") if route.get(k)},
-        })
+        }
+        if state.get("hybrid_extra"):
+            extra_meta["hybrid"] = state["hybrid_extra"]
+        details = _details(run, state, extra_meta)
         details["english_answer"] = advice_en or None
         details["translation"] = {"provider": tr_info.get("provider"), "source_lang": "en", "translated_in": False,
                                   "translated_out": bool(tr_info.get("translated_out"))}

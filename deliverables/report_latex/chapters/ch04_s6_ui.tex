@@ -20,7 +20,7 @@ enters the code and chooses a username and password. A returning farmer signs in
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_userflow}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_userflow}
 \caption{User flow of the application.}
 \label{fig:c4-userflow}
 \end{figure}
@@ -43,7 +43,7 @@ Ask & One input box; stage chips while working; answer as a display block with f
 Diagnose & Camera or gallery or rover capture; optional crop hint; result card with plant, status chip, rough-confidence meter, up to three evidence points and a small environment chart & Full evidence, assumptions, research sources\\\hline
 Rover & Live preview, three sensor switch cards with warm-up indicator, capture button, joystick, STOP, distance chip and obstacle banner & Obstacle stop distance setting\\\hline
 Profile & Name, username, phone, language, theme (system, light, dark), farm name, state and district, sign out & --\\\hline
-Admin & Three stat cards (active users, pending requests, rovers online); pending list with Send OTP and Reject; users; rover registration & Device and control keys (masked, copy button)\\\hline
+Admin & Three stat cards (active users, pending requests, rovers online); pending list with Send OTP and Reject; users; rover registration & Device key (masked, copy button)\\\hline
 \end{tabular}
 \end{table}
 
@@ -71,10 +71,10 @@ A missing echo is treated as clear. If the distance data is older than three sec
 
 \subsection{Error, Empty and Offline States}
 
-Every screen has a defined state for loading, no data, no network and unavailable service. The Ask screen shows an honest message when the assistant is unavailable; the Home screen shows which sensors have no data and why; the Rover screen shows that driving needs the phone on the rover's network when the rover's address is not reachable.
-\begin{figure}[H]
+Every screen has a defined state for loading, no data, no network and unavailable service. The Ask screen shows an honest message when the assistant or a tool (such as weather without farm coordinates) is unavailable; the Home screen shows which sensors have no data or elevated warnings; and the Diagnose and Rover screens render non-blocking guidance rather than fabricated claims.
+\begin{figure}[htbp]
 \centering
-\imgslot[40mm]{ui_states.png}{0.6}{Screenshot showing an unavailable-assistant message and an empty-state screen}
-\caption{Error and empty states (screenshot to be added).}
+\imgslot[65mm]{app_ask_weather.jpg}{0.26}{Honest ``Weather unavailable'' response without farm coordinates}\hspace{8mm}\imgslot[65mm]{app_diagnose_result.jpg}{0.26}{Honest low-confidence diagnosis (30\,\%) with retake guidance}
+\caption{Real mobile screenshots demonstrating honest capability reporting and low-confidence guardrails.}
 \label{fig:c4-ui-states}
 \end{figure}

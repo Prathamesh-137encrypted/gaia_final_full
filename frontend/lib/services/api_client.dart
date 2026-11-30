@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import '../core/drive/joystick_mixer.dart';
 import '../models/account.dart';
 import '../models/admin.dart';
 import '../models/chat.dart';
@@ -12,6 +13,7 @@ import '../models/display.dart';
 import '../models/farm_data.dart';
 import '../models/json_utils.dart';
 import 'api_exceptions.dart';
+import 'control_client.dart';
 import 'gaia_api.dart';
 import 'sse_parser.dart';
 import 'token_store.dart';
@@ -43,6 +45,8 @@ class ApiClient implements GaiaApi {
 
   static const _timeout = Duration(seconds: 30);
   static const _chatTimeout = Duration(minutes: 6);
+  static const _roverFastTimeout = Duration(milliseconds: 900);
+  static const _roverSlowTimeout = Duration(seconds: 3);
 
   // ---------------------------------------------------------------- tokens
 
@@ -315,6 +319,26 @@ class ApiClient implements GaiaApi {
   @override
   Future<Uint8List?> captureImage(int requestId) async =>
       await _call('GET', '/rover/capture/$requestId/image', bytes: true) as Uint8List?;
+
+  @override
+  Future<void> roverDrive(DriveCommand command) async {
+    await _call('POST', '/rover/drive', body: command.toJson(), timeout: _roverFastTimeout);
+  }
+
+  @override
+  Future<void> roverStop() async {
+    await _call('POST', '/rover/stop', timeout: _roverSlowTimeout);
+  }
+
+  @override
+  Future<RoverLiveState> roverState() async =>
+      RoverLiveState.fromJson(await _obj(_call('GET', '/rover/state', timeout: _roverFastTimeout)));
+
+  @override
+  Future<void> roverSetObstacleCm(int cm) async {
+    await _call('POST', '/rover/config',
+        body: {'obstacle_cm': cm.clamp(5, 100)}, timeout: _roverSlowTimeout);
+  }
 
   // ------------------------------------------------------------------ chat
 

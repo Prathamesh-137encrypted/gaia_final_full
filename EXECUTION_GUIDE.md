@@ -36,7 +36,7 @@ demo, how to verify each step, and what to do when something fails. All commands
 ```
  Rover (ESP32-CAM + Nano) ── telemetry/JPEGs ──►  BACKEND  :8000  ◄── REST/SSE ── Android app
         ▲                                          │   ▲   (PostgreSQL + pgvector, embedding model :11436)
-        └────── joystick (direct, port 82) ────────┼───┼─────────────── Android app
+        └────── joystick proxy (:82, server key) ──┘   │
                                                    ▼   │ /internal/v1/embed
                                                  AGENTS :8010 ──► llama.cpp :11435 (Qwen3-VL-4B)   ──► Gemini (optional fallback)
                                                     └── reads PostgreSQL :5432 through 5 read-only views
@@ -50,7 +50,7 @@ demo, how to verify each step, and what to do when something fails. All commands
 | 11436 | embedding model server (llama.cpp) | backend PC | local only |
 | 8010 | GAIA agents (FastAPI) | agents PC | backend calls it |
 | 11435 | chat/vision model server (llama.cpp, Qwen3-VL) | agents PC | local to the agents |
-| 80 / 81 / 82 | rover: diagnostics page / MJPEG stream / **drive control** | rover | phone drives via port 82 |
+| 80 / 81 / 82 | rover: diagnostics page / MJPEG stream / **drive control** | rover | Backend proxies drive commands to `:82` |
 
 Two shared secrets must match across machines:
 
@@ -462,14 +462,15 @@ cd E:\GAIA-FInal\frontend
 flutter pub get
 flutter analyze                            # expected: No issues found
 flutter test                               # expected: 137 tests pass
-flutter run -d <device-id>                 # debug build on the phone / emulator
-flutter build apk --release                # → build\app\outputs\flutter-apk\app-release.apk  (install by copying to the phone)
+flutter run -d <device-id> --dart-define=GAIA_BASE_URL=http://<BACKEND_IP>:8000   # debug build on physical phone
+flutter build apk --release                # → build\app\outputs\flutter-apk\app-release.apk  (strict HTTPS by default)
 ```
 
 ### 8.3 Point the app at your backend
 
-On the **sign-in screen** open the server-address sheet (settings control on that screen) and enter `http://<BACKEND_IP>:8000` (the backend PC's Wi-Fi address, e.g. `http://192.168.1.10:8000`).
-Defaults: Android emulator `http://10.0.2.2:8000` (already the default). The phone and the backend must be on the same network; plain HTTP is allowed by the app (cleartext enabled in the manifest).
+Build-time option: pass `--dart-define=GAIA_BASE_URL=http://<BACKEND_IP>:8000` (e.g. `http://192.168.0.247:8000`).
+Or on the **sign-in screen** open the server-address sheet (settings control on that screen) and enter `http://<BACKEND_IP>:8000`.
+Defaults: Android emulator `http://10.0.2.2:8000` (already the default). The phone and the backend must be on the same private Wi-Fi network; plain HTTP is permitted in **debug** builds only (`android/app/src/debug/AndroidManifest.xml`), while release builds keep Android HTTPS cleartext protections strict. Run `backend\scripts\configure_lan_firewall.ps1 -SetPrivate` from an elevated PowerShell prompt to open TCP `8000` on the Private profile only.
 
 ### 8.4 Admin SMS (Android only)
 

@@ -1,38 +1,15 @@
-# Images to add (generated from every image slot in the report)
+# Figures & Media Inventory (All Populated)
 
-Put each file in `figures/` with exactly this name (PNG or JPG as named). Until a file exists, the report shows a blank framed slot.
+All 51 figures in `report_latex/figures/` and 9 figures in `poster_latex/figures/` are processed, EXIF-upright, compressed for Overleaf, and referenced in the LaTeX sources (`tools/latex_lint.py` passes with 0 errors and 0 warnings):
 
-| File | Used in | What it should show |
-|---|---|---|
-| `app_admin_dashboard.png` | chapters/ch05_s4_app.tex:52 | Admin dashboard with the three statistic cards |
-| `app_admin_register_rover.png` | chapters/ch05_s4_app.tex:52 | Register rover with masked keys |
-| `app_admin_requests.png` | chapters/ch05_s4_app.tex:52; chapters/ch07_results.tex:45 | Pending requests with Send OTP |
-| `app_ask.png` | chapters/ch05_s4_app.tex:76; chapters/ch07_results.tex:31 | Ask tab with a display-block answer |
-| `app_ask_details.png` | chapters/ch05_s4_app.tex:76; chapters/ch07_results.tex:38 | Details sheet with the tool trace and sources |
-| `app_ask_marathi.png` | chapters/ch05_s4_app.tex:76 | An answer shown in Marathi |
-| `app_dark.png` | chapters/ch05_s4_app.tex:113 | Dark theme |
-| `app_diagnose.png` | chapters/ch05_s4_app.tex:88 | Diagnose tab with photo choices |
-| `app_diagnose_details.png` | chapters/ch05_s4_app.tex:88 | Details sheet of a diagnosis |
-| `app_diagnose_result.png` | chapters/ch05_s4_app.tex:88; chapters/ch07_results.tex:31 | Result card |
-| `app_hindi.png` | chapters/ch05_s4_app.tex:113; chapters/ch07_results.tex:45 | Home screen in Hindi |
-| `app_home.png` | chapters/ch05_s4_app.tex:64; chapters/ch07_results.tex:31 | Home tab |
-| `app_home_chart.png` | chapters/ch05_s4_app.tex:64 | Sensor chart with coverage strip |
-| `app_joystick.png` | chapters/ch05_s4_app.tex:101 | Joystick and STOP button |
-| `app_obstacle.png` | chapters/ch05_s4_app.tex:101; chapters/ch07_results.tex:38 | Obstacle banner and distance chip |
-| `app_otp.png` | chapters/ch05_s4_app.tex:39 | Code entry screen |
-| `app_profile.png` | chapters/ch05_s4_app.tex:113 | Profile screen |
-| `app_rover.png` | chapters/ch05_s4_app.tex:101; chapters/ch07_results.tex:38 | Rover tab with preview and switch cards |
-| `app_signin.png` | chapters/ch05_s4_app.tex:39 | Sign-in screen |
-| `app_signup_language.png` | chapters/ch05_s4_app.tex:39; chapters/ch07_results.tex:45 | Sign-up screen with the language picker |
-| `app_status.png` | chapters/ch05_s4_app.tex:64 | System-status chips |
-| `pccoe_logo.png` | frontmatter/certificate.tex:7; frontmatter/cover.tex:32 | PCCOE logo |
-| `rover_driving.jpg` | chapters/ch07_results.tex:61 | Rover being driven from the application |
-| `rover_field.jpg` | chapters/ch07_results.tex:54 | Rover in the field during a trial |
-| `rover_front.jpg` | chapters/ch04_s2_hardware.tex:21; chapters/ch07_results.tex:54 | Front view of the assembled rover |
-| `rover_sensors.jpg` | chapters/ch07_results.tex:61 | Close-up of the sensors and the soil probe |
-| `rover_top.jpg` | chapters/ch04_s2_hardware.tex:21 | Top view showing the electronics |
-| `rover_wiring.jpg` | chapters/ch04_s2_hardware.tex:164 | Photograph of the actual wiring (Nano, ESP32-CAM, L298N, MOSFET stages) |
-| `serial_monitor.png` | chapters/ch06_testing.tex:179 | Serial monitor capture showing camera initialisation without FB-SIZE errors, and telemetry lines |
-| `ui_states.png` | chapters/ch04_s6_ui.tex:77 | Screenshot showing an unavailable-assistant message and an empty-state screen |
+## Poster Figures (`poster_latex/figures/`)
+- `pccoe_logo.png` — Institution crest
+- `poster_rover_1.jpg` — Lit 3/4 assembled rover (`IMG_20261129_204024.jpg`)
+- `poster_rover_2.jpg` — Lit front-right rover with HC-SR04 + ESP32-CAM (`IMG_20261129_204008.jpg`)
+- `poster_app_1.jpg`..`poster_app_6.jpg` — Curated AI-spotlight smartphone screenshots (Home MQ-6 alert, Operation Greens Policy RAG, Qwen3-VL-4B citation trace `34.3 s`, Native Marathi UI, Agent B Diagnose + 6h temp context, Live Rover Camera + 45 cm obstacle + Joystick)
+- *QR Code:* Crisp native vector `\qrcode` linking to `https://github.com/atharv666/gaia-final-full`.
 
-30 distinct images in 41 slots. `pccoe_logo.png` is already provided.
+## Report Figures (`report_latex/figures/`)
+- **Institution:** `pccoe_logo.png`
+- **Rover Hardware (20 photos):** `rover_front.jpg`, `rover_side_overview.jpg`, `rover_front_wide.jpg`, `rover_bench_test.jpg`, `rover_powered_3q.jpg`, `rover_top.jpg`, `rover_top_layout.jpg`, `rover_wiring.jpg`, `rover_esp32_cam.jpg`, `rover_ultrasonic.jpg`, `rover_dht11.jpg`, `rover_mq_gas.jpg`, `rover_soil_probe.jpg`, `rover_l298n.jpg`, `rover_buck_switch.jpg`, `rover_nano.jpg`, `rover_battery_underside.jpg`, `rover_rear_caster.jpg`, `rover_chassis_front.jpg`, `rover_mosfet_side.jpg`.
+- **Android APK Screenshots (30 screens):** `app_signin.jpg`, `app_home.jpg`, `app_home_dry.jpg`, `app_home_gas_mq6.jpg`, `app_home_chart.jpg`, `app_ask.jpg`, `app_ask_weather.jpg`, `app_ask_weather_details.jpg`, `app_ask_weather_raw.jpg`, `app_ask_policy.jpg`, `app_ask_policy_details.jpg`, `app_ask_policy_sources.jpg`, `app_ask_policy_raw.jpg`, `app_ask_marathi.jpg`, `app_ask_marathi_details.jpg`, `app_marathi_ui.jpg`, `app_marathi_raw.jpg`, `app_diagnose.jpg`, `app_diagnose_result.jpg`, `app_diagnose_env.jpg`, `app_diagnose_sources.jpg`, `app_diagnose_details.jpg`, `app_diagnose_telemetry.jpg`, `app_diagnose_extlinks.jpg`, `app_diagnose_warnings.jpg`, `app_rover.jpg`, `app_rover_clear.jpg`, `app_rover_capture.jpg`, `app_rover_switches.jpg`, `app_joystick.jpg`.

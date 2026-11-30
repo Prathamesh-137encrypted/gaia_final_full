@@ -31,7 +31,7 @@ conversations complete the model. Every time series table carries the farm ident
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_er}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_er}
 \caption{Entity--relationship diagram of the GAIA database.}
 \label{fig:c4-er}
 \end{figure}
@@ -61,7 +61,7 @@ aggregation, summarisation and embedding.
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_ingestion}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_ingestion}
 \caption{Ingestion: hot path for each frame and the periodic scheduler.}
 \label{fig:c4-ingestion}
 \end{figure}
@@ -110,7 +110,7 @@ eligible (powered and warmed up):
 
 \begin{figure}[H]
 \centering
-\input{figures/diagrams/c4_coverage_state}
+\includegraphics[width=\linewidth]{figures/diagrams/c4_coverage_state}
 \caption{Coverage status of a sensor in a five-minute bucket.}
 \label{fig:c4-coverage}
 \end{figure}
@@ -150,8 +150,8 @@ Chunks are short English texts built from templates, not written by a language m
 
 \subsection{Embedding Design}
 
-Each chunk's text is embedded into a 768-dimensional vector and stored in a pgvector column with a cosine HNSW index. A full-text index (\texttt{tsvector}) is kept next to it so keyword search works with or without vectors. An embedding model runs
-\emph{with the backend}; the backend uses it to embed new chunks (with a document prefix), and the agents call a service-key-protected endpoint of the backend to embed the farmer's question (with a query prefix), so both always use the same model.
+Each chunk is embedded into a 768-dimensional vector using \texttt{EmbeddingGemma-}\allowbreak\texttt{300M} (\texttt{Q8\_0}) via llama.cpp~\cite{embeddinggemma,llamacpp} and stored in a pgvector column with a cosine HNSW index. A full-text index (\texttt{tsvector}) is kept next to it so keyword search works with or without vectors. The embedding model runs
+\emph{with the backend} (:11436); the backend uses it to embed new chunks (with a document prefix), and the agents call \texttt{/internal/v1/embed} to embed the farmer's question (with a query prefix), so both always use the same model.
 Several rules protect retrieval quality:
 
 \begin{itemize}

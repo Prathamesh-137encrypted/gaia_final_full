@@ -195,6 +195,12 @@ class Visual(BaseModel):
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
     image_quality: Literal["good", "fair", "poor"] = "fair"
     differential: list[str] = Field(default_factory=list)
+    raw_observations: dict[str, str] | None = None
+    top_candidates: list[dict[str, Any]] = Field(default_factory=list)
+    is_confused: bool = False
+    uncertainty_reason: str | None = None
+    recommended_capture: list[str] = Field(default_factory=list)
+    hybrid_mode: str | None = None
 
 
 class Environment(BaseModel):

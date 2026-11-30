@@ -1,6 +1,6 @@
-﻿\chapter{Results and Discussion}\label{ch:results}
+\chapter{Results and Discussion}\label{ch:results}
 
-This chapter presents what was delivered, shows the application and the rover (with places for the photographs and screenshots to be added), describes through scenarios how the system helps a farmer, compares it with earlier work and discusses the design decisions and the limits of the evidence.
+This chapter presents the consolidated system deliverables, full physical rover and smartphone application screenshots, grounded scenarios explaining how the system assists farmers, a comparison with the earlier prototype and a candid discussion of verified engineering trade-offs.
 
 \section{Implementation Results}
 
@@ -13,53 +13,74 @@ Table~\ref{tab:c7-delivered} summarises the deliverables. The sizes were measure
 \small
 \begin{tabular}{|P{2.6cm}|P{7.4cm}|P{2.6cm}|}
 \hline
-\textbf{Component} & \textbf{Delivered} & \textbf{Tests}\\\hline
-Firmware & Nano sketch (sensors, gas-sensor switching, motor drive, obstacle stop, failsafe) and ESP32-CAM sketch (camera, telemetry, preview, capture, control server, switch reconciliation); based on sketches tested on the hardware & hardware tests pending\\\hline
-Backend & 46 endpoints; 18 database tables and 5 agent views; ingestion, windows, coverage, sessions, five kinds of chunk, embedding queue; authentication and admin; agents gateway; about 3,800 lines in the application package and 375 in scripts & 125 passed\\\hline
-Agents & 2 agents; 12 typed tools; planner; router with local and cloud models; translation with 5 adapters; deterministic templates in 5 languages; display and guardrails; about 5,300 lines & 255 passed\\\hline
-Application & 54 Dart files (about 15,000 lines including generated localization code); sign-up and sign-in, admin panel, four tabs, profile, charts, joystick and obstacle alerts, five languages & 137 passed\\\hline
-Integration & agents' provider against the backend's views; real HTTP servers end to end & 18 and 28 checks passed\\\hline
+\textbf{Component} & \textbf{Delivered} & \textbf{Verification}\\\hline
+Firmware & Nano sketch (sensors, MOSFET switches, motor ramp, obstacle cut, failsafe) and ESP32-CAM sketch (QVGA camera, 1\,Hz telemetry, preview/capture, port 82 proxy server) & Live on rover hardware\\\hline
+Backend & 46 paths / 50 endpoints; 18 Alembic tables, 5 RLS views; ingestion, windows, coverage, sessions, chunking, \texttt{EmbeddingGemma-300M} queue; LAN rover proxy; 3,745 lines (\texttt{app/}) + 325 lines (\texttt{scripts/}) & 131 passed\\\hline
+Agents & Agent A (12 tools, planner, guardrails) and Hybrid Agent B (ConvNeXt-Tiny 169-cls + \texttt{Qwen3-VL-2B} QLoRA); 5-language templates \& translation; 6,422 lines & 267 passed + live Qwen/CUDA runs\\\hline
+Application & 54 Dart files (12,924 lines); sign-in/up, admin panel, 4 tabs, interactive charts, proxied joystick, obstacle alerts, 5 languages; installable APK built & 137 passed + live phone LAN runs\\\hline
+Integration & Agents DB views, real HTTP servers, LAN hardware + live local AI workflows & 18 + 28 checks + live E2E\\\hline
 \end{tabular}
 \end{table}
 
-\section{Application Screens}
+\section{Live Application and Generative AI Screenshots}
 
-The following figures are the places for the screenshots of the running application. The file names are given under each slot so that the images can be dropped into the \texttt{figures} folder.
+All screenshots below were captured directly from the compiled GAIA Android APK running on a physical smartphone over private Wi-Fi LAN against the live backend, PostgreSQL cluster, local models and rover hardware.
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[75mm]{app_home.png}{0.30}{Home tab: sensor tiles and today's note}\hfill\imgslot[75mm]{app_ask.png}{0.30}{Ask tab: a display-block answer with a chart}\hfill\imgslot[75mm]{app_diagnose_result.png}{0.30}{Diagnose tab: result card}
-\caption{Main screens of the application (to be added).}
+\imgslot[65mm]{app_home.jpg}{0.215}{Home normal state}\hfill\imgslot[65mm]{app_home_dry.jpg}{0.215}{Soil-dry warning}\hfill\imgslot[65mm]{app_home_gas_mq6.jpg}{0.215}{MQ-6 elevated gas alert}\hfill\imgslot[65mm]{app_home_chart.jpg}{0.215}{Trend \& coverage strip}
+\caption{Live Home tab and interactive \texttt{fl\_chart} telemetry captured from the rover.}
 \label{fig:c7-screens-main}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[75mm]{app_rover.png}{0.30}{Rover tab: preview and switches}\hfill\imgslot[75mm]{app_obstacle.png}{0.30}{Obstacle banner and distance chip}\hfill\imgslot[75mm]{app_ask_details.png}{0.30}{Details sheet}
-\caption{Rover control and the Details view (to be added).}
-\label{fig:c7-screens-rover}
+\imgslot[65mm]{app_ask_policy.jpg}{0.215}{Operation Greens RAG}\hfill\imgslot[65mm]{app_ask_policy_details.jpg}{0.215}{Summary \& Details button}\hfill\imgslot[65mm]{app_ask_policy_sources.jpg}{0.215}{4 \texttt{.gov.in} citations (34.3\,s)}\hfill\imgslot[65mm]{app_ask_policy_raw.jpg}{0.215}{Cited scheme links}
+\caption{Live Agent A policy search via \texttt{Qwen3-VL-4B-Instruct}: grounded summary and Details trace.}
+\label{fig:c7-screens-rag}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[75mm]{app_signup_language.png}{0.30}{Sign-up with language picker}\hfill\imgslot[75mm]{app_admin_requests.png}{0.30}{Admin: pending requests}\hfill\imgslot[75mm]{app_hindi.png}{0.30}{The same screen in Hindi}
-\caption{Accounts, administration and languages (to be added).}
+\imgslot[65mm]{app_ask_weather_details.jpg}{0.26}{Weather trace (47.4\,s, honest missing location)}\hspace{6mm}\imgslot[65mm]{app_ask_weather_raw.jpg}{0.26}{Raw inspectable JSON trace inside Details}
+\caption{Honest tool reporting and full JSON auditability inside the Ask Details sheet.}
+\label{fig:c7-screens-weather}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[65mm]{app_diagnose_env.jpg}{0.215}{6\,h context separated}\hfill\imgslot[65mm]{app_diagnose_sources.jpg}{0.215}{Extension links}\hfill\imgslot[65mm]{app_diagnose_telemetry.jpg}{0.215}{Weighted PG counts}\hfill\imgslot[65mm]{app_diagnose_warnings.jpg}{0.215}{Commit-memory guard}
+\caption{Live Agent B diagnosis breakdown showing separated 6-hour environment stats, university extension links, weighted counts and honest commit-memory fallback (30\,\% uncertain; standalone CUDA Hybrid ConvNeXt + QLoRA achieved 0.99 on tomato blight).}
+\label{fig:c7-screens-diagnose}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[65mm]{app_diagnose_extlinks.jpg}{0.26}{Five verified university extension citations (2,495\,ms)}\hspace{6mm}\imgslot[65mm]{app_rover_switches.jpg}{0.26}{Switch cards: Soil ON, MQ-5/MQ-6 OFF}
+\caption{Diagnose extension research citations (left) and rover switch cards after scrolling (right).}
 \label{fig:c7-screens-accounts}
 \end{figure}
 
-\section{The Rover}
+\section{Physical Rover Assembly and Live Control}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[60mm]{rover_front.jpg}{0.45}{Rover, front view}\hfill\imgslot[60mm]{rover_field.jpg}{0.45}{Rover in the field during a trial}
-\caption{The rover (photographs to be added).}
+\imgslot[65mm]{app_rover.jpg}{0.215}{11\,cm red obstacle banner}\hfill\imgslot[65mm]{app_rover_capture.jpg}{0.215}{Capture \& diagnose CTA}\hfill\imgslot[65mm]{app_joystick.jpg}{0.215}{Joystick, STOP \& 45\,cm alert}\hfill\imgslot[65mm]{app_rover_clear.jpg}{0.215}{Live ESP32-CAM 39\,cm view}
+\caption{Live Rover control interface on Android connected over LAN to the Backend proxy.}
+\label{fig:c7-rover-live}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\imgslot[56mm]{rover_bench_test.jpg}{0.46}{Full rover assembly under Wi-Fi bench evaluation}\hspace{4mm}\imgslot[56mm]{rover_top_layout.jpg}{0.46}{Top deck: dual breadboards, ESP32-CAM and sensor bus}
+\caption{Full rover bench test and top-deck electronic integration.}
 \label{fig:c7-rover-photos}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[htbp]
 \centering
-\imgslot[55mm]{rover_driving.jpg}{0.45}{Rover being driven from the application}\hfill\imgslot[55mm]{rover_sensors.jpg}{0.45}{Close-up of the sensors and the soil probe}
-\caption{Driving and sensing (photographs to be added).}
+\imgslot[56mm]{rover_chassis_front.jpg}{0.31}{Front-low chassis clearance profile}\hspace{6mm}\imgslot[56mm]{rover_rear_caster.jpg}{0.42}{Rear caster wheel, BO gear motors and dual 2S 18650 holders}
+\caption{Mechanical chassis clearance and rear drive/battery mounting details.}
 \label{fig:c7-rover-photos2}
 \end{figure}
 
@@ -81,7 +102,7 @@ A photograph of a leaf with brown rings returns a card with the plant, the statu
 
 Table~\ref{tab:c7-benefit} maps everyday situations to what the farmer does and which part of GAIA responds.
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
 \caption{Situations, farmer actions and the system's response.}
 \label{tab:c7-benefit}
@@ -112,22 +133,19 @@ Compared with consumer diagnosis applications \cite{plantix}, GAIA does not wait
 
 \section{Discussion of Design Decisions}
 
-\textbf{Numbers from code.} The decision that no model ever computes a figure was the most valuable one. It removed a whole class of errors that had been observed in an earlier engine prototype and made the numerical behaviour testable, so that the weighted mean over windows can be checked against a hand calculation.
-\textbf{A planner for a small model.} Narrowing the tool groups before the tool loop reflects the experience that a four-billion-parameter model chooses badly among many tools. Whether the planner improves answers with the live model has not been measured and should be tested with a set of questions whose answers are known.
-\textbf{Views instead of tables.} Giving the agents five live views with a read-only role keeps their access narrow and the data fresh. The price is that the farm filter is applied in tool code and not by the database (Section~\ref{sec:c4-security}); a service in front of the database would give stronger isolation.
-\textbf{Admin-approved OTP.} The design costs nothing and adds a human check, which suits a farmers-only prototype; it does not scale and depends on the administrator. \textbf{Direct driving.} Sending joystick commands from the phone straight to the rover keeps latency low and independent of the backend, at the price of requiring the phone to be on the rover's network.
-\textbf{Local first.} A local model keeps farm data under the team's control and works without a cloud account, but is slower and less capable; the fallback is useful for general questions only because it is forbidden to see farm data.
+\textbf{Numbers from code.} Computing every mean, count and standard deviation in SQL/Python rather than inside an LLM eliminated arithmetic drift completely---demonstrated again on the phone Diagnose trace where exact \texttt{windows\_weighted} counts ($n=321$ temperature, $n=249$ soil) populated automatically even when QLoRA fell back cleanly.
+\textbf{A planner plus two-stage hybrid vision.} Narrowing the tool groups for \texttt{Qwen3-VL-4B} kept live Policy RAG queries fast enough (34.3\,s end-to-end) for interactive streaming, while pairing ConvNeXt-Tiny ($T=1.1943$) with QLoRA \texttt{Qwen3-VL-2B} delivered high confidence (0.99) when GPU memory was free and enforced honest uncertainty otherwise.
+\textbf{Defense-in-depth RLS + views.} Reading live views via \texttt{gaia\_agent\_reader} with \texttt{NOBYPASSRLS}, PostgreSQL RLS policies (\texttt{rls.sql}) and transaction-local \texttt{set\_config} guarantees cross-tenant rows fail closed whenever farm context is absent.
+\textbf{Authenticated Backend Rover Proxy.} Proxying joystick commands through \texttt{/api/v1/rover/*} keeps \texttt{X-Control-Key} completely out of mobile APKs and protects port 82 with private RFC1918 SSRF validation while preserving sub-second responsiveness on LAN.
+\textbf{Single GPU semaphore and commit-memory guard.} On a 4\,GB VRAM laptop, co-resident 4B chat and 2B QLoRA models exceed Windows virtual commit headroom; explicit pre-flight checks prevented crashes and preserved partial context answers.
 
 \section{Limitations and Threats to Validity}
 
 \begin{itemize}
-\item \textbf{No field trial and no live-model measurements.} All numbers in this report are from tests, simulations and the worked examples; none is a measurement of the system in the field, and no latency or accuracy figure is claimed for the live models.
-\item \textbf{Sensor quality.} The DHT11 is coarse, the gas sensors are uncalibrated relative indices, and the soil reading depends on a manual calibration and on the probe being in the soil.
-\item \textbf{Camera.} A 320$\times$240 frame limits what a diagnosis can show; phone photographs are the primary input.
-\item \textbf{Model limits.} A four-billion-parameter model can misidentify crops and diseases and can choose tools poorly; the design contains the damage (possibility phrasing, templates, guardrails) but does not remove it.
-\item \textbf{Languages.} The Hindi, Marathi, Tamil and Kannada texts and the translation quality have not been reviewed by native speakers.
-\item \textbf{Isolation and scale.} Tenant isolation for the agents rests on tool code; the prototype serves a few farmers.
-\item \textbf{Unverified hardware and device behaviour.} The drive firmware and the installable application have not been run on the rover and a phone (Chapter~\ref{ch:testing}).
+\item \textbf{Multi-day agricultural field trials.} Live E2E verification covered bench/indoor sensor telemetry, smartphone LAN control, policy/weather queries and leaf sample diagnosis, whereas multi-week outdoor crop trials remain future work.
+\item \textbf{Sensor quality.} The DHT11 is coarse, the gas sensors are uncalibrated relative indices, and the 2-prong resistive soil reading depends on manual insertion and soil contact.
+\item \textbf{Camera and memory co-residency.} ESP32-CAM delivers 320$\times$240 frames (making smartphone cameras primary for leaf inspection), and running Hybrid Agent B on CUDA alongside a co-resident llama.cpp 4B chat server requires unloading the chat server or upgrading above 4\,GB VRAM.
+\item \textbf{Languages.} Hindi, Marathi (live-verified visually on UI), Tamil and Kannada agricultural terms need native-speaker agronomy review.
 \end{itemize}
 
 \input{chapters/ch07_integration}

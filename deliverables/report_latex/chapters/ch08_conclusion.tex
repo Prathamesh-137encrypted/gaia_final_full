@@ -1,57 +1,50 @@
-﻿\chapter{Conclusion and Future Scope}\label{ch:conclusion}
+\chapter{Conclusion and Future Scope}\label{ch:conclusion}
 
 \section{Summary}
 
-This project set out to help farmers manage their work with a combination of a small rover, an Android application and generative-AI agents. We built the three parts and the interfaces between them. The rover collects temperature, humidity, soil moisture, gas indices and images and can be driven with a joystick,
-with an obstacle stop that does not depend on the network. The backend filters telemetry by sensor state, aggregates it into exact windows, explains missing data, detects sessions and writes template-based knowledge into PostgreSQL with vector embeddings. Two stateless agents decide among twelve typed tools,
-answer from exact numbers and retrieved knowledge, diagnose photographs with visual evidence kept apart from field conditions, and present the result in five languages as a headline, a few short notes and charts, with all detail behind a button. Accounts are admitted by an administrator who sends the one-time password from their own phone. The system is split across three machines
-to show a modular design, and the local-first model strategy keeps farm data off the cloud.
+This project set out to help farmers manage their work with an integrated field rover, an Android application and generative-AI agents. We built, consolidated and verified the complete end-to-end architecture: \texttt{Flutter APK} $\to$ \texttt{FastAPI Backend (:8000)} $\to$ \texttt{Agentic Engine (:8010)} / \texttt{PostgreSQL + pgvector}. The rover collects temperature, humidity, soil moisture, gas indices and QVGA images and supports proxied joystick control with microcontroller obstacle stops and failsafes. The backend enforces Alembic migrations and PostgreSQL Row-Level Security (RLS), builds count-weighted five-minute windows, explains missing data, emits templated knowledge chunks embedded via \texttt{EmbeddingGemma-300M}, and proxies rover drive requests server-side without exposing control keys to the client. Two stateless LangGraph agents orchestrate \texttt{Qwen3-VL-4B}, Hybrid \texttt{ConvNeXt-Tiny + Qwen3-VL-2B} QLoRA vision diagnostics, twelve validated tools, deterministic five-language templates and progressive Details sheets.
 
 \section{Achievement of the Objectives}
 
-\begin{table}[H]
+\begin{table}[htbp]
 \centering
-\caption{Objectives and their status. ``Implemented'' means built and covered by automated tests; ``not yet verified'' lists what remains to be shown on hardware or live models.}
+\caption{Objectives and verified achievement status across tests and live hardware/LAN runs.}
 \label{tab:c8-objectives}
 \small
-\begin{tabular}{|c|P{3.6cm}|P{3.2cm}|P{4.4cm}|}
+\begin{tabular}{|c|P{3.6cm}|P{3.6cm}|P{4.0cm}|}
 \hline
-\textbf{No.} & \textbf{Objective} & \textbf{Status} & \textbf{Not yet verified}\\\hline
-O1 & Rover with sensors, camera and drive & Sensor and camera sketches tested on hardware; drive and switching code written & Compile and run of the extended firmware; all drive behaviour\\\hline
-O2 & Ingestion with exact statistics and reasons for gaps & Implemented and tested (125 backend tests, integration checks) & Field data over days\\\hline
-O3 & Agent ecosystem with typed tools & Implemented and tested (255 tests) & Live model tool calling and planner quality\\\hline
-O4 & Grounded answers and cautious diagnosis & Implemented and tested with stubs; numbers verified against raw data & Answer and diagnosis quality with the live model\\\hline
-O5 & Local models first, cloud fallback without farm data & Router and privacy rules implemented and tested & Live llama.cpp and Gemini\\\hline
-O6 & Admin-approved accounts and OTP & Implemented and tested end to end over HTTP & Real SMS launch on a phone\\\hline
-O7 & Five languages and minimal interface & Implemented; 137 application tests; templates in five languages & Native-speaker review; use on a device\\\hline
-O8 & Three machines & Components are independent and were run together on one machine & Three-machine run over a real network\\\hline
-O9 & Honest testing & Done; this report states what is unverified & --\\\hline
+\textbf{No.} & \textbf{Objective} & \textbf{Status} & \textbf{Remaining open scope}\\\hline
+O1 & Rover with sensors, camera and drive & Assembled, flashed and live-verified (telemetry, cam, switches, 11--45\,cm alerts) & Wheel-lift timed 700\,ms bench log; servo probe arm\\\hline
+O2 & Ingestion with exact statistics and gap tracking & Verified (131 backend tests, Alembic + RLS, exact SQL agreement) & Multi-week field endurance data\\\hline
+O3 & Agent ecosystem with typed tools & Verified (267 tests, 12 tools, live LAN + PostgreSQL) & Large-scale field prompt benchmarks\\\hline
+O4 & Grounded answers and hybrid diagnosis & Verified live (34.3\,s Policy RAG; 57.1\,s CUDA Hybrid 0.99; honest 30\,\% fallback) & Multi-crop unseen field accuracy study\\\hline
+O5 & Local models first, cloud fallback without data & Verified live (\texttt{Qwen3-VL-4B}, \texttt{EmbeddingGemma}, \texttt{Qwen3-VL-2B} QLoRA) & Hardware $>4$\,GB VRAM for co-resident 4B+2B\\\hline
+O6 & Admin-approved accounts and OTP & Verified in DB/HTTP/widget tests; farmer sign-in live on APK & Live carrier SIM SMS dispatch\\\hline
+O7 & Five languages and progressive UI & Verified (137 Flutter tests, APK built, live English \& Marathi UI on LAN) & Native-speaker agronomy copy review\\\hline
+O8 & Modular multi-service architecture & Live LAN verification across Phone, Backend (:8000), PG, Embedder, Engine, Rover & Optional multi-host Internet TLS deployment\\\hline
+O9 & Honest testing and transparency & 535 automated tests, 46 DB/HTTP checks and live LAN/CUDA telemetry logged & Local PDF build checked via \texttt{latex\_lint.py}\\\hline
 \end{tabular}
 \end{table}
 
 \section{Contributions}
 
 \begin{enumerate}
-\item \textbf{A design in which code owns the numbers.} Exact statistics are computed from windows that merge exactly, templates write the numeric sentences in five languages, and a guardrail removes model sentences that conflict with them.
-\item \textbf{An explanation of missing data.} Coverage statuses, with expected and stored readings, let the assistant say whether a sensor was off, silent or offline, which becomes important as soon as sensors are switched to save power.
-\item \textbf{A tool-using agent without modes.} A planner narrows the tools for a small model, a bounded loop and validated typed tools keep the agent safe, and farm data is kept away from the cloud model for each turn.
-\item \textbf{A farmer-oriented interface.} Three levels of information, a Details button for everything verbose, charts and short notes, an obstacle alert that does not block steering, and an admin flow that needs only a phone.
-\item \textbf{A tested contract-first architecture.} A single interface contract allowed three parts to be built separately, and an integration review found three defects that the component tests had not.
+\item \textbf{A design in which code owns the numbers.} Exact statistics are computed from count-weighted windows, per-language templates author all numeric sentences, and guardrails prune unverified figures and dosages.
+\item \textbf{An explanation of missing data.} Coverage statuses allow GAIA to distinguish switched-off sensors, warm-up delays and connectivity drops instead of treating blanks as zero.
+\item \textbf{Two-stage Hybrid Visual Agronomy and local-first RAG.} Combining calibrated ConvNeXt-Tiny (169 classes) with visual-first \texttt{Qwen3-VL-2B} QLoRA under confusion gates---alongside \texttt{Qwen3-VL-4B} tool loops and \texttt{EmbeddingGemma-300M} RRF search---delivers explainable agronomy within modest laptop hardware.
+\item \textbf{Defense-in-depth security and proxied hardware safety.} Alembic migrations, PostgreSQL RLS (\texttt{NOBYPASSRLS}), transaction-scoped \texttt{set\_config} views, debug-isolated Android cleartext HTTP and authenticated Backend Rover Proxying protect farmer data and physical actuators without degrading UX.
 \end{enumerate}
 
 \section{Limitations}
 
-The system has not been tested in a field, and no claim is made about its accuracy or latency with the live models. The drive firmware has never run on the rover, and the application has not been built and installed on a phone in this environment. The camera delivers 320$\times$240 images; the MQ sensors are uncalibrated relative indices and the DHT11 is coarse; the four-billion-parameter model has limited ability;
-the local-language texts need review by native speakers; the isolation between farms for the agents relies on tool code and not on the database; the administrator's one-time-password step does not scale; and the prototype is designed for a few farmers and for Android only.
+Residual limitations centre on edge hardware and field scale: multi-week outdoor farm endurance trials remain future work; the DHT11 sensor is coarse and MQ-5/6 produce relative indices rather than calibrated ppm; running both a 4B llama.cpp server and CUDA 2B QLoRA simultaneously exceeds 4\,GB VRAM commit headroom (triggering our safe fallback); Android cleartext LAN networking is intended strictly for local debug builds until TLS is provisioned; and Hindi, Marathi, Tamil and Kannada translations require native agronomic review.
 
 \section{Future Scope}
 
 \begin{itemize}
-\item \textbf{Hardware:} an automatic servo arm that lowers the soil probe so that the ``on'' state is not manual; calibrated gas sensors; a higher-resolution camera; GPS or wheel odometry to associate readings with places in the field; solar charging; several rovers per farm.
-\item \textbf{Models:} evaluate Qwen and Gemini on a set of questions with known answers and choose the primary model by evidence; integrate an image classifier checkpoint behind the existing hook; fine-tune or replace the model as hardware allows; measure retrieval quality in each language and compare embedding models.
-\item \textbf{Languages and access:} native-speaker review, native digits through the formatting function, voice input and output, and a regional translation provider chosen by quality tests.
-\item \textbf{Accounts and operations:} a commercial SMS gateway or other automatic delivery behind the same interface, stronger tenant isolation through a service in front of the database or per-farm credentials, offline-first behaviour and background notifications for alerts.
-\item \textbf{Evidence:} a field trial with farmers, a usability study and a measured evaluation of diagnosis accuracy with field photographs.
+\item \textbf{Hardware:} add a servo-actuated soil-probe lowering arm, higher-resolution optics, wheel odometry or GPS localisation, solar charging, and endurance-logged wheel-lift obstacle timing.
+\item \textbf{Models:} deploy on an 8\,GB+ VRAM host so \texttt{Qwen3-VL-4B} and Hybrid Agent B remain co-resident simultaneously, expand benchmark evaluation across field-lit Maharashtra leaf imagery, and tune multilingual retrieval across regional terms.
+\item \textbf{Languages and access:} conduct native agronomy reviews of Hindi, Marathi, Tamil and Kannada copy, enable native digit rendering, add offline-first telemetry caching and push alerts, and configure reverse-proxy HTTPS/TLS for production deployment.
 \end{itemize}
 
 \section{Societal Impact}

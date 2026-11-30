@@ -241,12 +241,13 @@ def mock_client_factory(handler):
 
 def make_services(provider: PostgresViewProvider, primary: ScriptedLLM | None = None, fallback: ScriptedLLM | None = None,
                   mode: str = "primary_with_fallback", embedder=None, search=None, geo=None, translator=None,
-                  allow_farm_cloud: bool = False, settings: Settings | None = None) -> Services:
+                  allow_farm_cloud: bool = False, settings: Settings | None = None, hybrid_engine=None) -> Services:
     settings = settings or make_settings(llm_router_mode=mode)
     router = LLMRouter(primary, fallback, mode, allow_farm_cloud, health_ttl=15.0)
     return build_services(settings, provider=provider, embedder=embedder or FakeEmbedder(), router=router,
                           translator=translator or TranslationService(settings, adapters={}),
-                          search=search or FakeSearch(), geo=geo or Geo(mock_client_factory(lambda r: httpx.Response(500))))
+                          search=search or FakeSearch(), geo=geo or Geo(mock_client_factory(lambda r: httpx.Response(500))),
+                          hybrid_engine=hybrid_engine)
 
 
 def jpeg_bytes(size=(320, 240), seed=1, noise=True) -> bytes:

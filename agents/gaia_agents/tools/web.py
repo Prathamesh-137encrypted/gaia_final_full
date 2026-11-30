@@ -158,7 +158,14 @@ class RemedyArgs(BaseModel):
     crop: str | None = Field(default=None, max_length=60)
 
 
+_DOSAGE_RE = re.compile(
+    r"(\b\d+(?:\.\d+)?\s*(?:ml|l|litre|liter|g|gm|kg|ppm|%)\b|/l\b|/acre\b|/ha\b|per\s+(?:acre|hectare|litre|liter|tank))",
+    re.I,
+)
+
+
 class VerifyArgs(BaseModel):
+
     condition: str = Field(min_length=2, max_length=100)
     crop: str | None = Field(default=None, max_length=60)
     treatment: str = Field(min_length=2, max_length=120, description="Treatment/remedy to verify")
@@ -283,10 +290,20 @@ def make_web_tools(search: SearchBackend) -> list[Tool]:
                       and (not cond_tokens or any(t in (h["title"] + " " + h["snippet"]).lower() for t in cond_tokens))]
         res = record(ctx, supporting[:3], "web")
         verdict = "mentioned_in_sources" if res else "not_found_in_sources"
+        has_dosage = bool(_DOSAGE_RE.search(a.treatment))
+        cautions = [
+            "Follow product label pre-harvest interval (PHI), protective gear, and crop-stage restrictions.",
+            "Consult local KVK or agricultural extension officer before applying chemical pesticides.",
+        ]
+        if has_dosage:
+            cautions.insert(0, "Input mentions specific chemical dosage/concentration; verify rate on the registered label.")
+            ctx.warn("treatment_verification_dosage_unverified")
         ctx.extra.setdefault("verification", []).append({"treatment": a.treatment, "verdict": verdict,
-                                                         "sources": [r["source"] for r in res]})
+                                                         "sources": [r["source"] for r in res],
+                                                         "dosage_flagged": has_dosage})
         return ToolResult(data={"treatment": a.treatment, "verdict": verdict, "supporting": res,
-                                "note": "search-based check only; not a safety guarantee; no doses"},
+                                "dosage_flagged": has_dosage, "safety_cautions": cautions,
+                                "note": "search-based check only; not a safety guarantee; verify product label, PHI, and KVK guidance; no doses"},
                           summary=f"{a.treatment}: {verdict}")
 
     return [

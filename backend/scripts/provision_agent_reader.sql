@@ -5,12 +5,12 @@
 DO $do$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'gaia_agent_reader') THEN
-    CREATE ROLE gaia_agent_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT;
+    CREATE ROLE gaia_agent_reader LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS;
   END IF;
 END
 $do$;
 
-ALTER ROLE gaia_agent_reader WITH LOGIN PASSWORD {{READER_PASSWORD}} CONNECTION LIMIT 5;
+ALTER ROLE gaia_agent_reader WITH LOGIN PASSWORD {{READER_PASSWORD}} CONNECTION LIMIT 5 NOBYPASSRLS;
 ALTER ROLE gaia_agent_reader SET statement_timeout = '5s';
 ALTER ROLE gaia_agent_reader SET default_transaction_read_only = on;
 ALTER ROLE gaia_agent_reader SET idle_in_transaction_session_timeout = '10s';

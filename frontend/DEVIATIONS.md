@@ -20,10 +20,10 @@ Everything here is where the app differs from, or had to interpret, `docs/CONTRA
 - **Reset flow** calls `/auth/complete` with the placeholder username `reset_user` (the contract says the username is
   ignored for `reset`, and this keeps schema validation happy).
 - **Phone numbers** are normalised to E.164 on the device; a bare 10-digit number gets `+91`.
-- **Rover control** (`control.url` / `control.key` from `GET /rover/status`) is used exactly as in section 4:
-  `POST /api/drive|stop|config`, `GET /api/state` with `X-Control-Key`. `control == null` shows the
-  "needs the rover's network" state. The phone must be able to reach `control.url` over cleartext HTTP
-  (the manifest allows it).
+- **Rover control** (`control: {available, via}` from `GET /rover/status`) routes `POST /api/v1/rover/drive|stop|config`
+  and `GET /api/v1/rover/state` through the authenticated Backend proxy using the farmer's JWT Bearer token; Flutter
+  never holds or sends `X-Control-Key` or `X-Device-Key`. Cleartext HTTP for local LAN testing (`http://<LAN_IP>:8000`)
+  is enabled in `android/app/src/debug/AndroidManifest.xml` only, preserving strict HTTPS defaults in release builds.
 
 ## Choices
 - **Tokens** use `flutter_secure_storage` (falls back to "session not remembered" if storage is unavailable).

@@ -37,9 +37,17 @@ def require_admin(authorization: str | None = Header(None)) -> str:
     return "admin"
 
 
-def require_service_key(authorization: str | None = Header(None)) -> None:
-    token = _bearer(authorization)
-    if not token or not ct_equal(token, get_settings().agents_service_key):
+def require_service_key(
+    authorization: str | None = Header(None),
+    x_gaia_service_token: str | None = Header(None, alias="X-GAIA-Service-Token"),
+) -> None:
+    expected = get_settings().agents_service_key
+    bearer = _bearer(authorization)
+    if not bearer and not x_gaia_service_token:
+        raise HTTPException(401, "invalid_service_key")
+    if bearer is not None and not ct_equal(bearer, expected):
+        raise HTTPException(401, "invalid_service_key")
+    if x_gaia_service_token is not None and not ct_equal(x_gaia_service_token, expected):
         raise HTTPException(401, "invalid_service_key")
 
 

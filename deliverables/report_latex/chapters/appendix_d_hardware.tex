@@ -16,28 +16,28 @@
 4 & DHT11 temperature and humidity sensor module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
 5 & MQ-5 gas sensor module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
 6 & MQ-6 gas sensor module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-7 & Analog soil-moisture probe \placeholder{model} & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
+7 & Analog 2-prong resistive soil-moisture fork probe + signal board & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
 8 & HC-SR04 ultrasonic sensor & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
 9 & L298N dual H-bridge motor driver module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-10 & BO geared DC motors with wheels & 2 & \blank{1.6cm} & \blank{1.6cm}\\\hline
+10 & BO geared DC motors with yellow wheels & 2 & \blank{1.6cm} & \blank{1.6cm}\\\hline
 11 & P-channel MOSFET switch stages (for MQ-5 and MQ-6) & 2 & \blank{1.6cm} & \blank{1.6cm}\\\hline
 12 & Resistors 1\,k$\Omega$ and 2\,k$\Omega$ (UART divider) & 1 each & \blank{1.6cm} & \blank{1.6cm}\\\hline
-13 & Logic battery and 5\,V regulator \placeholder{type} & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-14 & Motor battery \placeholder{type} & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-15 & Chassis, caster wheel, wiring, connectors \placeholder{details} & 1 set & \blank{1.6cm} & \blank{1.6cm}\\\hline
+13 & Logic battery pack and LM2596S 5\,V buck regulator + rocker switch & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
+14 & 4$\times$18650 Li-ion cells in dual 2S holders (logic/motor rails) & 4 & \blank{1.6cm} & \blank{1.6cm}\\\hline
+15 & 2WD slotted chassis, rear caster wheel, dual breadboards, jumper harnesses & 1 set & \blank{1.6cm} & \blank{1.6cm}\\\hline
 \multicolumn{4}{|r|}{\textbf{Total}} & \blank{1.6cm}\\\hline
 \end{longtable}
 
 \section*{D.2 Wiring Tables}
 
-The complete pin mapping of the Nano and the ESP32-CAM is Table~\ref{tab:c4-pinmap}; the wiring diagram is Figure~\ref{fig:c4-circuit}. The motor-driver pins are assumptions from the firmware and must be checked against the wiring that was actually made.
+The complete pin mapping of the Nano and the ESP32-CAM is Table~\ref{tab:c4-pinmap}; the wiring diagram is Figure~\ref{fig:c4-circuit} and breadboard photographs appear in Section~\ref{sec:c4-hardware}.
 
 \section*{D.3 Firmware Flashing Checklist}
 
 \begin{enumerate}
 \item Install the Arduino IDE, the Arduino-ESP32 core (version 3.x) and the DHT sensor library.
 \item \textbf{Nano:} open \texttt{nano\_controller.ino}; check the motor pin definitions and the invert flags; select board Arduino Nano and the correct processor option; upload.
-\item \textbf{ESP32-CAM:} open \texttt{esp32cam\_rover.ino}; set the Wi-Fi name and password, the backend address (the backend machine's local address and port 8000), the device key and the control key (both shown by the admin panel when the rover is registered); select the AI Thinker ESP32-CAM board with PSRAM enabled; connect the programming adapter with GPIO0 grounded during upload; upload and reset.
+\item \textbf{ESP32-CAM:} open \texttt{esp32cam\_rover.ino}; set the Wi-Fi name and password, the backend address (the backend machine's local address and port 8000), the device key (from Admin rover registration) and the matching derived control key checked on internal port 82; select the AI Thinker ESP32-CAM board with PSRAM enabled; connect the programming adapter with GPIO0 grounded during upload; upload and reset.
 \item Open the serial monitors at 115200 baud and check: camera initialised in RGB565 mode with one frame buffer, Wi-Fi connected, telemetry post responses with \texttt{"ok":true}, and no \texttt{FB-SIZE} messages.
 \item Do not insert a microSD card; GPIO13 and GPIO14 are used for the serial link.
 \end{enumerate}
@@ -59,6 +59,6 @@ Temperature or humidity missing & DHT11 read failed (null) & wiring of D2; wait 
 Motors turn the wrong way & wiring polarity & flip the invert flag for that side\\\hline
 Motors always at full speed & ENA/ENB jumpers still fitted & remove the jumpers\\\hline
 Rover will not move forward & obstacle flag set (distance under the stop distance) & clear the obstacle; check the distance reading\\\hline
-Drive requests refused (401) & control key wrong & key in the sketch equals the control key shown\\\hline
-Application cannot reach the rover & phone not on the rover's network & join the same Wi-Fi or hotspot\\\hline
+Backend proxy drive returns 502 / 401 & control key mismatch on ESP32 :82 & control key on ESP32 matches HMAC derived from \texttt{JWT\_SECRET} + device ID\\\hline
+Backend proxy returns 409 / 504 & rover offline, stale IP or outside RFC1918 LAN & ensure rover and backend share the private Wi-Fi subnet\\\hline
 \end{longtable}

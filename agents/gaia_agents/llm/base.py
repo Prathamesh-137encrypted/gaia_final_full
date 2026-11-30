@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.S | re.I)
+_UNCLOSED_THINK_RE = re.compile(r"<think>.*$", re.S | re.I)
+_TOOL_CALL_TAG_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.S | re.I)
 
 
 class ProviderError(Exception):
@@ -50,7 +52,54 @@ class ChatProvider(Protocol):
 
 
 def strip_thinking(text: str) -> str:
-    return _THINK_RE.sub("", text or "").strip()
+    cleaned = _THINK_RE.sub("", text or "")
+    cleaned = _UNCLOSED_THINK_RE.sub("", cleaned)
+    return cleaned.strip()
+
+
+def parse_tool_arguments(raw_args: Any) -> dict:
+    """Decode dict or JSON-string tool arguments safely into a dict."""
+    if raw_args is None:
+        return {}
+    if isinstance(raw_args, dict):
+        return dict(raw_args)
+    if isinstance(raw_args, str):
+        txt = raw_args.strip()
+        if not txt:
+            return {}
+        try:
+            decoded = json.loads(txt)
+            if isinstance(decoded, dict):
+                return decoded
+        except ValueError:
+            return {}
+    return {}
+
+
+def recover_tool_calls(text: str) -> tuple[str, list[ToolCall]]:
+    """Recover textual <tool_call>{...}</tool_call> payloads sometimes emitted by Qwen templates."""
+    if not text or "<tool_call>" not in text.lower():
+        return text, []
+    recovered: list[ToolCall] = []
+
+    def _collect(m: re.Match) -> str:
+        try:
+            obj = json.loads(m.group(1))
+        except ValueError:
+            return m.group(0)
+        if not isinstance(obj, dict) or not obj.get("name"):
+            return m.group(0)
+        recovered.append(
+            ToolCall(
+                id=f"call_{len(recovered)}",
+                name=str(obj["name"]).strip(),
+                args=parse_tool_arguments(obj.get("arguments")),
+            )
+        )
+        return ""
+
+    cleaned = _TOOL_CALL_TAG_RE.sub(_collect, text).strip()
+    return cleaned, recovered
 
 
 def content_to_text(content: Any) -> str:
@@ -88,10 +137,15 @@ def to_langchain_messages(messages: list[dict]):
 def from_langchain_result(msg) -> ChatResult:
     calls = []
     for i, c in enumerate(getattr(msg, "tool_calls", None) or []):
-        args = c.get("args") or {}
-        calls.append(ToolCall(id=c.get("id") or f"call_{i}", name=c["name"], args=args if isinstance(args, dict) else {}))
+        name = str(c.get("name") or "").strip()
+        if not name:
+            continue
+        calls.append(ToolCall(id=c.get("id") or f"call_{i}", name=name, args=parse_tool_arguments(c.get("args"))))
+    text = strip_thinking(content_to_text(msg.content))
+    if not calls and text:
+        text, calls = recover_tool_calls(text)
     usage = getattr(msg, "usage_metadata", None) or {}
-    return ChatResult(content=strip_thinking(content_to_text(msg.content)), tool_calls=calls, usage=dict(usage))
+    return ChatResult(content=text, tool_calls=calls, usage=dict(usage))
 
 
 def map_exception(exc: Exception, provider: str) -> ProviderError:

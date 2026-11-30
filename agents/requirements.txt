@@ -1,4 +1,5 @@
-# GAIA agents - pinned to versions verified to install and import on Python 3.14 (Windows).
+# GAIA agents base runtime - pinned to versions verified on Python 3.13.7 (Windows) with LangGraph + Postgres.
+# For Agent B local ConvNeXt + Qwen3-VL-2B QLoRA CUDA inference, also install: -r requirements-hybrid.txt
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
 starlette==1.10.0

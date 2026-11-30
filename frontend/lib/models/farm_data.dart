@@ -171,27 +171,26 @@ class SwitchState {
   }
 }
 
-/// Where the phone can reach the rover's own control server (null when the rover is out of reach).
+/// Availability of rover driving control through the authenticated Backend proxy.
+/// Flutter never receives `X-Control-Key` or direct rover URLs.
 class ControlInfo {
-  const ControlInfo({required this.url, required this.key});
-  final String url;
-  final String key;
+  const ControlInfo({this.available = true, this.via = 'backend'});
+  final bool available;
+  final String via;
 
   static ControlInfo? tryParse(Object? raw) {
     if (raw is! Map) return null;
     final j = asMap(raw);
-    final url = asString(j['url']);
-    final key = asString(j['key']);
-    if (url.isEmpty || key.isEmpty) return null;
-    return ControlInfo(url: url, key: key);
+    if (!asBool(j['available'])) return null;
+    return ControlInfo(available: true, via: asString(j['via'], 'backend'));
   }
 
   @override
   bool operator ==(Object other) =>
-      other is ControlInfo && other.url == url && other.key == key;
+      other is ControlInfo && other.available == available && other.via == via;
 
   @override
-  int get hashCode => Object.hash(url, key);
+  int get hashCode => Object.hash(available, via);
 }
 
 class RoverStatus {

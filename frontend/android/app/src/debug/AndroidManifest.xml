@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Cleartext HTTP (e.g. http://<LAPTOP_LAN_IP>:8000) is enabled in debug builds only. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

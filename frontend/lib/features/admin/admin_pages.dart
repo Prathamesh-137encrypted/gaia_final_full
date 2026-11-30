@@ -533,7 +533,7 @@ class _RegisterRoverSheetState extends State<_RegisterRoverSheet> {
           if (_created == null) ...[
             DropdownButtonFormField<String>(
               key: const Key('rover_owner'),
-              initialValue: _userId,
+              value: _userId,
               decoration: InputDecoration(
                 labelText: l10n.owner,
                 prefixIcon: const Icon(Icons.person_outline_rounded),

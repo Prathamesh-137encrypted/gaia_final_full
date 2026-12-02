@@ -275,6 +275,19 @@ def test_external_services_reported_unavailable_when_unreachable(provider):
     assert j["web_search"]["available"] is False and j["policy_search"] is False
 
 
+def test_capabilities_nearby_shops_falls_back_to_nominatim_probe(provider):
+    capabilities.reset_probe_cache()
+    def handler(req):
+        if "overpass" in req.url.host:
+            return httpx.Response(502)
+        return httpx.Response(200, json={"status": 0, "message": "OK"})
+
+    s = make_services(provider, ScriptedLLM(), ScriptedLLM("gemini", "g-model", True),
+                      embedder=FakeEmbedder(), search=FakeSearch(), geo=Geo(mock_client_factory(handler)))
+    j = client_for(s).get("/capabilities", headers=H).json()
+    assert j["weather"] is True and j["nearby_shops"] is True
+
+
 async def test_agent_a_readiness_recovers_when_llama_restarts_without_engine_restart(provider):
     capabilities.reset_probe_cache()
     clock = Clock()

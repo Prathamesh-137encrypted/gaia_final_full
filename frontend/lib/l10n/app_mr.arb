@@ -251,5 +251,9 @@
   "no": "नाही",
   "sourceRover": "रोव्हर (थेट)",
   "sourceBackend": "सर्व्हर",
-  "driveFailed": "ड्राइव्ह कमांड पाठवता आली नाही"
+  "driveFailed": "ड्राइव्ह कमांड पाठवता आली नाही",
+  "voiceListen": "ऐका",
+  "voiceStop": "थांबवा",
+  "voiceNothingToRead": "वाचण्यासाठी स्क्रीनवर अजून काहीही माहिती नाही.",
+  "voiceUnavailable": "व्हॉइस असिस्टंट सध्या उपलब्ध नाही."
 }

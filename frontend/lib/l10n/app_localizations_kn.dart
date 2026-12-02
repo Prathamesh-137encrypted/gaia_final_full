@@ -51,8 +51,7 @@ class AppL10nKn extends AppL10n {
   String get errorNetwork => 'ಸರ್ವರ್ ತಲುಪಲು ಆಗುತ್ತಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ.';
 
   @override
-  String get errorSessionExpired =>
-      'ಸೆಷನ್ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.';
+  String get errorSessionExpired => 'ಸೆಷನ್ ಮುಗಿದಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಿ.';
 
   @override
   String get emptyNothingYet => 'ಇಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ';
@@ -109,8 +108,7 @@ class AppL10nKn extends AppL10n {
   String get validationPasswordShort => 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು';
 
   @override
-  String get validationUsernameRule =>
-      'ಅಕ್ಷರದಿಂದ ಶುರುಮಾಡಿ, 3–24 ಅಕ್ಷರಗಳು, ಅಂಕೆಗಳು ಅಥವಾ _';
+  String get validationUsernameRule => 'ಅಕ್ಷರದಿಂದ ಶುರುಮಾಡಿ, 3–24 ಅಕ್ಷರಗಳು, ಅಂಕೆಗಳು ಅಥವಾ _';
 
   @override
   String get usernameTaken => 'ಈ ಬಳಕೆದಾರ ಹೆಸರು ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ';
@@ -119,15 +117,13 @@ class AppL10nKn extends AppL10n {
   String get usernameAvailable => 'ಬಳಕೆದಾರ ಹೆಸರು ಲಭ್ಯವಿದೆ';
 
   @override
-  String get invalidCredentials =>
-      'ಬಳಕೆದಾರ ಹೆಸರು/ಫೋನ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ';
+  String get invalidCredentials => 'ಬಳಕೆದಾರ ಹೆಸರು/ಫೋನ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್ ತಪ್ಪಾಗಿದೆ';
 
   @override
   String get waitingApprovalTitle => 'ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ';
 
   @override
-  String get waitingApprovalBody =>
-      'ನಿಮ್ಮ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ. ಅನುಮೋದನೆ ಸಿಕ್ಕ ಮೇಲೆ SMS ಮೂಲಕ ಕೋಡ್ ಬರುತ್ತದೆ.';
+  String get waitingApprovalBody => 'ನಿಮ್ಮ ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ. ಅನುಮೋದನೆ ಸಿಕ್ಕ ಮೇಲೆ SMS ಮೂಲಕ ಕೋಡ್ ಬರುತ್ತದೆ.';
 
   @override
   String get requestRejected => 'ನಿಮ್ಮ ವಿನಂತಿಯನ್ನು ಅನುಮೋದಿಸಲಿಲ್ಲ.';
@@ -169,8 +165,7 @@ class AppL10nKn extends AppL10n {
   String get resetPassword => 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ';
 
   @override
-  String get resetBody =>
-      'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ಅನುಮೋದನೆಯ ನಂತರ SMS ಮೂಲಕ ಕೋಡ್ ಬರುತ್ತದೆ.';
+  String get resetBody => 'ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ. ಅನುಮೋದನೆಯ ನಂತರ SMS ಮೂಲಕ ಕೋಡ್ ಬರುತ್ತದೆ.';
 
   @override
   String get sendRequest => 'ವಿನಂತಿ ಕಳುಹಿಸಿ';
@@ -307,8 +302,7 @@ class AppL10nKn extends AppL10n {
   String get bandUnknown => '—';
 
   @override
-  String get noteRoverIdle =>
-      'ರೋವರ್ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ. ಓದುವಿಕೆಗಳಿಗಾಗಿ ಅದನ್ನು ಆನ್ ಮಾಡಿ.';
+  String get noteRoverIdle => 'ರೋವರ್ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ. ಓದುವಿಕೆಗಳಿಗಾಗಿ ಅದನ್ನು ಆನ್ ಮಾಡಿ.';
 
   @override
   String get noteNoDataToday => 'ಇಂದು ಇನ್ನೂ ಯಾವುದೇ ಓದುವಿಕೆ ದಾಖಲಾಗಿಲ್ಲ.';
@@ -366,8 +360,7 @@ class AppL10nKn extends AppL10n {
   String get askEmptyTitle => 'GAIA ಗೆ ಏನು ಬೇಕಾದರೂ ಕೇಳಿ';
 
   @override
-  String get askEmptyBody =>
-      'ನಿಮ್ಮ ಸೆನ್ಸರ್‌ಗಳು, ಬೆಳೆಗಳು, ಹವಾಮಾನ, ಹತ್ತಿರದ ಅಂಗಡಿಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು.';
+  String get askEmptyBody => 'ನಿಮ್ಮ ಸೆನ್ಸರ್‌ಗಳು, ಬೆಳೆಗಳು, ಹವಾಮಾನ, ಹತ್ತಿರದ ಅಂಗಡಿಗಳು ಮತ್ತು ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು.';
 
   @override
   String get suggestion1 => 'ನಿನ್ನೆ ನನ್ನ ಮಣ್ಣಿನ ತೇವಾಂಶ ಹೇಗಿತ್ತು?';
@@ -442,8 +435,7 @@ class AppL10nKn extends AppL10n {
   String get askUnavailable => 'ಸಹಾಯಕ ಈಗ ಲಭ್ಯವಿಲ್ಲ.';
 
   @override
-  String get askPartial =>
-      'ಸಂಖ್ಯೆಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ, ಆದರೆ ವಿವರಣೆ ಬರೆಯಲು ಆಗಲಿಲ್ಲ.';
+  String get askPartial => 'ಸಂಖ್ಯೆಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ, ಆದರೆ ವಿವರಣೆ ಬರೆಯಲು ಆಗಲಿಲ್ಲ.';
 
   @override
   String get diagTitle => 'ಸಸ್ಯ ಪರೀಕ್ಷೆ';
@@ -488,12 +480,10 @@ class AppL10nKn extends AppL10n {
   String get diagEnvironment => 'ಹೊಲದ ಪರಿಸ್ಥಿತಿಗಳು';
 
   @override
-  String get diagContextNote =>
-      'ಪರಿಸ್ಥಿತಿಗಳು ಸಂದರ್ಭಕ್ಕಾಗಿ ಮಾತ್ರ. ಅವು ಕಾರಣವನ್ನು ಸಾಬೀತುಪಡಿಸುವುದಿಲ್ಲ.';
+  String get diagContextNote => 'ಪರಿಸ್ಥಿತಿಗಳು ಸಂದರ್ಭಕ್ಕಾಗಿ ಮಾತ್ರ. ಅವು ಕಾರಣವನ್ನು ಸಾಬೀತುಪಡಿಸುವುದಿಲ್ಲ.';
 
   @override
-  String get diagDisclaimer =>
-      'ಇದು ಸಾಧ್ಯತೆ, ಖಚಿತವಲ್ಲ. ತಜ್ಞರೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.';
+  String get diagDisclaimer => 'ಇದು ಸಾಧ್ಯತೆ, ಖಚಿತವಲ್ಲ. ತಜ್ಞರೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.';
 
   @override
   String get healthHealthy => 'ಆರೋಗ್ಯಕರ';
@@ -672,8 +662,7 @@ class AppL10nKn extends AppL10n {
   String get deviceKey => 'ಸಾಧನ ಕೀ';
 
   @override
-  String get deviceKeyOnce =>
-      'ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ. ರೋವರ್ ಫರ್ಮ್‌ವೇರ್‌ಗೆ ನಕಲಿಸಿ.';
+  String get deviceKeyOnce => 'ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ. ರೋವರ್ ಫರ್ಮ್‌ವೇರ್‌ಗೆ ನಕಲಿಸಿ.';
 
   @override
   String get adminNoRequests => 'ಬಾಕಿ ವಿನಂತಿಗಳಿಲ್ಲ';
@@ -724,8 +713,7 @@ class AppL10nKn extends AppL10n {
   String get detailsPlanner => 'ಯೋಜನೆ';
 
   @override
-  String get driveNeedsNetwork =>
-      'ಚಾಲನೆಗೆ ಫೋನ್ ರೋವರ್‌ನ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಇರಬೇಕು';
+  String get driveNeedsNetwork => 'ಚಾಲನೆಗೆ ಫೋನ್ ರೋವರ್‌ನ ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿ ಇರಬೇಕು';
 
   @override
   String get driveStop => 'ನಿಲ್ಲಿಸಿ';
@@ -756,8 +744,7 @@ class AppL10nKn extends AppL10n {
   String get obstacleStopDistance => 'ಅಡಚಣೆಯಲ್ಲಿ ನಿಲ್ಲುವ ದೂರ';
 
   @override
-  String get obstacleStopHint =>
-      'ಇದಕ್ಕಿಂತ ಹತ್ತಿರ ಏನಾದರೂ ಇದ್ದರೆ ರೋವರ್ ಮುಂದೆ ಹೋಗುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ.';
+  String get obstacleStopHint => 'ಇದಕ್ಕಿಂತ ಹತ್ತಿರ ಏನಾದರೂ ಇದ್ದರೆ ರೋವರ್ ಮುಂದೆ ಹೋಗುವುದನ್ನು ನಿಲ್ಲಿಸುತ್ತದೆ.';
 
   @override
   String get controlKey => 'ನಿಯಂತ್ರಣ ಕೀ';
@@ -794,4 +781,16 @@ class AppL10nKn extends AppL10n {
 
   @override
   String get driveFailed => 'ಚಾಲನೆ ಆದೇಶ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ';
+
+  @override
+  String get voiceListen => 'ಕೇಳಿ';
+
+  @override
+  String get voiceStop => 'ನಿಲ್ಲಿಸಿ';
+
+  @override
+  String get voiceNothingToRead => 'ಓದಲು ಪರದೆಯ ಮೇಲೆ ಇನ್ನೂ ಮಾಹಿತಿ ಇಲ್ಲ.';
+
+  @override
+  String get voiceUnavailable => 'ಧ್ವನಿ ಸಹಾಯಕ ಈಗ ಲಭ್ಯವಿಲ್ಲ.';
 }

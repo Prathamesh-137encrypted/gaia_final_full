@@ -108,8 +108,7 @@ class AppL10nEn extends AppL10n {
   String get validationPasswordShort => 'At least 8 characters';
 
   @override
-  String get validationUsernameRule =>
-      'Start with a letter, 3–24 letters, digits or _';
+  String get validationUsernameRule => 'Start with a letter, 3–24 letters, digits or _';
 
   @override
   String get usernameTaken => 'Username already taken';
@@ -124,8 +123,7 @@ class AppL10nEn extends AppL10n {
   String get waitingApprovalTitle => 'Waiting for approval';
 
   @override
-  String get waitingApprovalBody =>
-      'Your request was sent. You will get a code by SMS once it is approved.';
+  String get waitingApprovalBody => 'Your request was sent. You will get a code by SMS once it is approved.';
 
   @override
   String get requestRejected => 'Your request was not approved.';
@@ -167,8 +165,7 @@ class AppL10nEn extends AppL10n {
   String get resetPassword => 'Reset password';
 
   @override
-  String get resetBody =>
-      'Enter your phone number. After approval you will get a code by SMS.';
+  String get resetBody => 'Enter your phone number. After approval you will get a code by SMS.';
 
   @override
   String get sendRequest => 'Send request';
@@ -230,8 +227,7 @@ class AppL10nEn extends AppL10n {
   String get noSensorData => 'No readings yet';
 
   @override
-  String get noSensorDataHint =>
-      'Switch the rover on to start collecting data.';
+  String get noSensorDataHint => 'Switch the rover on to start collecting data.';
 
   @override
   String get systemStatus => 'System status';
@@ -306,8 +302,7 @@ class AppL10nEn extends AppL10n {
   String get bandUnknown => '—';
 
   @override
-  String get noteRoverIdle =>
-      'The rover is idle. Switch it on to collect readings.';
+  String get noteRoverIdle => 'The rover is idle. Switch it on to collect readings.';
 
   @override
   String get noteNoDataToday => 'No readings recorded today yet.';
@@ -365,8 +360,7 @@ class AppL10nEn extends AppL10n {
   String get askEmptyTitle => 'Ask GAIA anything';
 
   @override
-  String get askEmptyBody =>
-      'Your sensors, crops, weather, nearby shops and government schemes.';
+  String get askEmptyBody => 'Your sensors, crops, weather, nearby shops and government schemes.';
 
   @override
   String get suggestion1 => 'How was my soil moisture yesterday?';
@@ -441,8 +435,7 @@ class AppL10nEn extends AppL10n {
   String get askUnavailable => 'The assistant is unavailable right now.';
 
   @override
-  String get askPartial =>
-      'Numbers are shown, but the explanation could not be written.';
+  String get askPartial => 'Numbers are shown, but the explanation could not be written.';
 
   @override
   String get diagTitle => 'Diagnose a plant';
@@ -487,12 +480,10 @@ class AppL10nEn extends AppL10n {
   String get diagEnvironment => 'Farm conditions';
 
   @override
-  String get diagContextNote =>
-      'Conditions are context only. They do not prove the cause.';
+  String get diagContextNote => 'Conditions are context only. They do not prove the cause.';
 
   @override
-  String get diagDisclaimer =>
-      'A possibility, not a certainty. Confirm with an expert.';
+  String get diagDisclaimer => 'A possibility, not a certainty. Confirm with an expert.';
 
   @override
   String get healthHealthy => 'Healthy';
@@ -671,8 +662,7 @@ class AppL10nEn extends AppL10n {
   String get deviceKey => 'Device key';
 
   @override
-  String get deviceKeyOnce =>
-      'Shown only once. Copy it into the rover firmware.';
+  String get deviceKeyOnce => 'Shown only once. Copy it into the rover firmware.';
 
   @override
   String get adminNoRequests => 'No pending requests';
@@ -723,8 +713,7 @@ class AppL10nEn extends AppL10n {
   String get detailsPlanner => 'Plan';
 
   @override
-  String get driveNeedsNetwork =>
-      'Driving needs the phone on the rover\'s network';
+  String get driveNeedsNetwork => 'Driving needs the phone on the rover\'s network';
 
   @override
   String get driveStop => 'STOP';
@@ -755,8 +744,7 @@ class AppL10nEn extends AppL10n {
   String get obstacleStopDistance => 'Obstacle stop distance';
 
   @override
-  String get obstacleStopHint =>
-      'The rover stops moving forward when something is closer than this.';
+  String get obstacleStopHint => 'The rover stops moving forward when something is closer than this.';
 
   @override
   String get controlKey => 'Control key';
@@ -793,4 +781,16 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get driveFailed => 'Could not send the drive command';
+
+  @override
+  String get voiceListen => 'Listen';
+
+  @override
+  String get voiceStop => 'Stop';
+
+  @override
+  String get voiceNothingToRead => 'Nothing on screen to read aloud yet.';
+
+  @override
+  String get voiceUnavailable => 'Voice assistant is unavailable right now.';
 }

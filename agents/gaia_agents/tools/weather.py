@@ -1,8 +1,9 @@
-"""weather (Open-Meteo, keyless) and nearby_shops (OpenStreetMap Overpass). Coordinates are rounded to ~1 km before
-leaving the machine."""
+"""weather (Open-Meteo, keyless) and nearby_shops (OpenStreetMap Overpass with Nominatim fallback). Coordinates are
+rounded to ~1 km before leaving the machine."""
 
 from __future__ import annotations
 
+import asyncio
 import math
 from typing import Callable
 
@@ -15,6 +16,10 @@ GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 OVERPASS_STATUS_URL = "https://overpass-api.de/api/status"
+NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_STATUS_URL = "https://nominatim.openstreetmap.org/status"
+OSM_HEADERS = {"User-Agent": "GAIA-Agri/1.0"}
+_SHOP_TAGS = ("agrarian", "garden_centre", "farm")
 
 
 class WeatherArgs(BaseModel):
@@ -69,6 +74,80 @@ class Geo:
         return _round(res["latitude"]), _round(res["longitude"]), True
 
 
+def _shop_entry(name: str, shop_type: str | None, km: float, lat: float, lon: float,
+                phone: str | None = None, hours: str | None = None) -> dict:
+    return {"name": name, "type": shop_type, "km": round(km, 1), "lat": round(lat, 4), "lon": round(lon, 4),
+            "phone": phone, "hours": hours}
+
+
+def _viewbox(lat: float, lon: float, radius_km: float) -> str:
+    dlat = radius_km / 111.0
+    dlon = radius_km / (111.0 * max(0.2, math.cos(math.radians(lat))))
+    return f"{lon - dlon:.4f},{lat + dlat:.4f},{lon + dlon:.4f},{lat - dlat:.4f}"
+
+
+async def _fetch_overpass_shops(geo: Geo, lat: float, lon: float, radius_km: float) -> list[dict]:
+    radius_m = int(radius_km * 1000)
+    q = (f'[out:json][timeout:15];(node["shop"="agrarian"](around:{radius_m},{lat},{lon});'
+         f'way["shop"="agrarian"](around:{radius_m},{lat},{lon});'
+         f'node["shop"="garden_centre"](around:{radius_m},{lat},{lon});'
+         f'node["shop"="farm"](around:{radius_m},{lat},{lon}););out center 40;')
+    async with geo.client() as c:
+        r = await c.post(OVERPASS_URL, data={"data": q}, headers=OSM_HEADERS, timeout=8.0)
+    r.raise_for_status()
+    els = r.json().get("elements", [])
+    out = []
+    for e in els:
+        elat = e.get("lat") or (e.get("center") or {}).get("lat")
+        elon = e.get("lon") or (e.get("center") or {}).get("lon")
+        if elat is None or elon is None:
+            continue
+        tags = e.get("tags", {})
+        km = haversine_km(lat, lon, float(elat), float(elon))
+        out.append(_shop_entry(tags.get("name") or tags.get("shop", "shop"), tags.get("shop"), km, float(elat),
+                               float(elon), tags.get("phone"), tags.get("opening_hours")))
+    return out
+
+
+async def _fetch_nominatim_shops(geo: Geo, lat: float, lon: float, radius_km: float) -> list[dict]:
+    box = _viewbox(lat, lon, radius_km)
+    out, succeeded, last_err = [], 0, None
+    async with geo.client() as c:
+        for i, tag in enumerate(_SHOP_TAGS):
+            if i > 0 and geo._factory is None:
+                await asyncio.sleep(1.05)  # Nominatim usage policy limits public queries to 1 req/s
+            try:
+                r = await c.get(NOMINATIM_SEARCH_URL, headers=OSM_HEADERS, timeout=8.0, params={
+                    "q": f"[shop={tag}]", "bounded": 1, "viewbox": box,
+                    "format": "jsonv2", "extratags": 1, "limit": 15})
+                r.raise_for_status()
+                rows = r.json()
+                if not isinstance(rows, list):
+                    raise ValueError("unexpected nominatim payload")
+                succeeded += 1
+            except (httpx.HTTPError, ValueError) as exc:
+                last_err = exc
+                continue
+            for row in rows:
+                try:
+                    elat, elon = float(row["lat"]), float(row["lon"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                km = haversine_km(lat, lon, elat, elon)
+                if km > radius_km:
+                    continue
+                ext = row.get("extratags") if isinstance(row.get("extratags"), dict) else {}
+                shop_type = row.get("type") or tag
+                raw_name = (row.get("name") or "").strip()
+                if not raw_name:
+                    raw_name = ((row.get("display_name") or "").split(",")[0].strip()) or shop_type
+                out.append(_shop_entry(raw_name, shop_type, km, elat, elon,
+                                       ext.get("phone") or ext.get("contact:phone"), ext.get("opening_hours")))
+    if succeeded == 0 and last_err is not None:
+        raise last_err
+    return out
+
+
 def make_weather_tools(geo: Geo) -> list[Tool]:
     async def weather(ctx: ToolContext, a: WeatherArgs, call_id: str) -> ToolResult:
         loc = await geo.locate(ctx)
@@ -106,40 +185,34 @@ def make_weather_tools(geo: Geo) -> list[Tool]:
             return ToolResult(ok=False, status="unavailable", reason="location_unknown",
                               data={"error": "location unknown; GPS or farm location needed"}, summary="location unknown")
         lat, lon, approx = loc
-        R = int(a.radius_km * 1000)
-        q = (f'[out:json][timeout:20];(node["shop"="agrarian"](around:{R},{lat},{lon});'
-             f'way["shop"="agrarian"](around:{R},{lat},{lon});'
-             f'node["shop"="garden_centre"](around:{R},{lat},{lon});'
-             f'node["shop"="farm"](around:{R},{lat},{lon}););out center 40;')
+        source = "OpenStreetMap (coverage may be incomplete)"
         try:
-            async with geo.client() as c:
-                r = await c.post(OVERPASS_URL, data={"data": q})
-            r.raise_for_status()
-            els = r.json().get("elements", [])
+            raw = await _fetch_overpass_shops(geo, lat, lon, a.radius_km)
         except (httpx.HTTPError, ValueError):
-            ctx.warn("shops_unavailable")
-            return ToolResult(ok=False, status="unavailable", reason="shops_unavailable",
-                              data={"error": "shop search unavailable"}, summary="shop search unavailable")
-        out = []
-        for e in els:
-            elat = e.get("lat") or (e.get("center") or {}).get("lat")
-            elon = e.get("lon") or (e.get("center") or {}).get("lon")
-            if elat is None or elon is None:
+            try:
+                raw = await _fetch_nominatim_shops(geo, lat, lon, a.radius_km)
+                source = "OpenStreetMap Nominatim (fallback; coverage may be incomplete)"
+            except (httpx.HTTPError, ValueError):
+                ctx.warn("shops_unavailable")
+                return ToolResult(ok=False, status="unavailable", reason="shops_unavailable",
+                                  data={"error": "shop search unavailable"}, summary="shop search unavailable")
+        seen, out = set(), []
+        for item in sorted(raw, key=lambda x: x["km"]):
+            sig = (item["name"].lower(), item["lat"], item["lon"])
+            if sig in seen:
                 continue
-            tags = e.get("tags", {})
-            out.append({"name": tags.get("name") or tags.get("shop", "shop"), "type": tags.get("shop"),
-                        "km": round(haversine_km(lat, lon, elat, elon), 1), "lat": round(elat, 4),
-                        "lon": round(elon, 4), "phone": tags.get("phone"), "hours": tags.get("opening_hours")})
-        out.sort(key=lambda x: x["km"])
-        out = out[:8]
+            seen.add(sig)
+            out.append(item)
+            if len(out) >= 8:
+                break
         if not out:
             return ToolResult(status="no_data", reason="no_shops_found",
-                              data={"shops": [], "approximate_location": approx,
+                              data={"shops": [], "approximate_location": approx, "source": source,
                                     "note": "OpenStreetMap coverage of agri shops is incomplete"},
                               summary="no shops found")
         ctx.extra["shops"] = out
         return ToolResult(data={"shops": out, "kind_hint": a.kind, "approximate_location": approx,
-                                "source": "OpenStreetMap (coverage may be incomplete)"},
+                                "source": source},
                           summary=f"{len(out)} shops, nearest {out[0]['km']} km")
 
     return [

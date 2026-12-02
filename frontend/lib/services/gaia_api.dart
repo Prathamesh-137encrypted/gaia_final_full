@@ -76,6 +76,7 @@ abstract class GaiaApi {
 
   // --- system ---
   Future<Map<String, dynamic>> capabilities();
+  Future<Uint8List> synthesizeSpeech({required String text, required String language});
 
   // --- admin (token kept in memory only) ---
   Future<void> adminLogin({required String username, required String password});

@@ -378,6 +378,30 @@ async def test_nearby_shops_sorted_by_distance():
     assert (await reg.execute(ctx_gps, "nearby_shops", {}, "s2")).status == "ok"
 
 
+async def test_nearby_shops_falls_back_to_nominatim_when_overpass_502():
+    def handler(req):
+        if "overpass" in req.url.host:
+            return httpx.Response(502, text="busy")
+        q = req.url.params.get("q", "")
+        if q == "[shop=agrarian]":
+            return httpx.Response(200, json=[
+                {"name": "", "display_name": "Kisan Krishi Kendra, Pune", "type": "agrarian",
+                 "lat": "18.526", "lon": "73.858", "extratags": {"phone": "+91 9800000001", "opening_hours": "09:00-20:00"}},
+                {"name": "Too Far Agro", "type": "agrarian", "lat": "19.500", "lon": "74.900", "extratags": {}},
+            ])
+        if q == "[shop=garden_centre]":
+            return httpx.Response(200, json=[
+                {"name": "Green Nursery", "type": "garden_centre", "lat": "18.550", "lon": "73.870", "extratags": {}},
+            ])
+        return httpx.Response(200, json=[])
+
+    reg = ToolRegistry(make_weather_tools(Geo(mock_client_factory(handler))))
+    res = await reg.execute(mkctx(lat=18.52, lon=73.85), "nearby_shops", {"radius_km": 10}, "s3")
+    assert res.status == "ok" and "Nominatim" in res.data["source"]
+    assert [s["name"] for s in res.data["shops"]] == ["Kisan Krishi Kendra", "Green Nursery"]
+    assert res.data["shops"][0]["phone"] == "+91 9800000001" and res.data["shops"][0]["hours"] == "09:00-20:00"
+
+
 # ------------------------------------------------------------------ gemini second opinion (image only)
 class FakeGemini:
     name, model, is_cloud, supports_vision, configured = "gemini", "g", True, True, True

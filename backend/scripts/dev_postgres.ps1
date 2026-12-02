@@ -92,7 +92,7 @@ if (-not $UseDocker) {
   if (-not $docker) { throw "Neither native PostgreSQL binaries nor docker CLI found." }
 
   function Test-DockerUp {
-    docker exec $ContainerName pg_isready -U postgres 1>$null 2>$null
+    cmd /c "docker exec $ContainerName pg_isready -U postgres >nul 2>nul"
     return ($LASTEXITCODE -eq 0)
   }
 
@@ -118,7 +118,7 @@ if (-not $UseDocker) {
   }
 
   function Start-DockerCluster {
-    docker info 1>$null 2>$null
+    cmd /c "docker info >nul 2>nul"
     if ($LASTEXITCODE -ne 0) { throw "Docker daemon is not running. Start Docker Desktop first." }
     Ensure-DockerContainer
     for ($i = 0; $i -lt 60; $i++) { if (Test-DockerUp) { break }; Start-Sleep -Milliseconds 500 }

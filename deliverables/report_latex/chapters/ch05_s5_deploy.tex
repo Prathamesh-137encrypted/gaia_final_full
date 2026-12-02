@@ -26,7 +26,7 @@ Testing & pytest (backend 131 + agents 267), flutter\_test (137) & 535 automated
 \begin{enumerate}
 \item Install PostgreSQL with pgvector or start the isolated development container via \texttt{scripts/}\allowbreak\texttt{dev\_postgres.ps1} (\code{pgvector/pgvector:pg16}, port 54329, enabling \texttt{vector} and \texttt{pg\_trgm}).
 \item Create a Python 3.13.7 virtual environment, install \texttt{requirements.txt} and configure \texttt{.env} with \texttt{DATABASE\_URL}, \texttt{JWT\_SECRET}, administrator argon2 credentials, \texttt{AGENTS\_SERVICE\_KEY} and embedding prefixes.
-\item Apply Alembic migrations (\texttt{alembic upgrade head}) and run \texttt{python -m scripts.init\_db} to provision views, RLS policies and \texttt{gaia\_agent\_reader}; optionally seed demonstration data with \texttt{scripts/seed\_dev.py}.
+\item Apply Alembic migrations (\texttt{alembic upgrade head}) and run \texttt{python -m scripts.\allowbreak{}init\_db} to create views, RLS policies and the \texttt{gaia\_agent\_reader} role, then optionally seed demo data via \texttt{scripts/\allowbreak{}seed\_dev.py}.
 \item Start the embedding server with \code{EmbeddingGemma-300M-Q8_0} on port 11436 via \code{scripts/start_embedding.ps1}, then launch FastAPI on \code{0.0.0.0:8000} and permit private-profile LAN access via \code{configure_lan_firewall.ps1}.
 \item To let the agents machine read the views, allow its address in \texttt{pg\_hba.conf} for the read-only role, make PostgreSQL listen on the network address and open the port in the firewall.
 \end{enumerate}

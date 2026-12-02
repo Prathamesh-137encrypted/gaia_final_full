@@ -461,6 +461,19 @@ class ApiClient implements GaiaApi {
   @override
   Future<Map<String, dynamic>> capabilities() async => _obj(_call('GET', '/capabilities'));
 
+  @override
+  Future<Uint8List> synthesizeSpeech({required String text, required String language}) async {
+    final res = await _call(
+      'POST',
+      '/tts',
+      body: {'text': text, 'language': language},
+      bytes: true,
+      timeout: _timeout,
+    );
+    if (res is Uint8List && res.isNotEmpty) return res;
+    throw const ApiException(ApiErrorKind.server);
+  }
+
   // ----------------------------------------------------------------- admin
 
   @override

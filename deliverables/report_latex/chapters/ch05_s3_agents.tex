@@ -27,7 +27,13 @@ It is stateless and keeps nothing between requests except a small translation ca
 
 \subsection{Endpoints and Authentication}
 
-The service exposes \texttt{POST} \code{/internal/v1/agent-a/chat} (JSON or SSE, chosen by the \texttt{Accept} header), \texttt{POST} \code{/internal/v1/agent-b/diagnose} (multipart), \texttt{POST} \code{/internal/v1/translate}, \code{GET /readiness} and \code{GET /capabilities}, plus an unauthenticated \code{GET /health} for supervision.
+The service exposes five internal routes under \texttt{/internal/v1/} plus an unauthenticated \texttt{GET /health} probe for supervision:
+\begin{itemize}
+\item \texttt{POST /internal/v1/agent-a/chat} (JSON or SSE stream selected by the \texttt{Accept} request header),
+\item \texttt{POST} \texttt{/internal/\allowbreak{}v1/\allowbreak{}agent-b/\allowbreak{}diagnose} (multipart image upload with optional metadata),
+\item \texttt{POST} \texttt{/internal/\allowbreak{}v1/\allowbreak{}translate} (multilingual text adaptation),
+\item \texttt{GET /readiness} and \texttt{GET /capabilities} (model, database and feature readiness).
+\end{itemize}
 Everything except \texttt{/health} requires the service key as a bearer token, and without a configured key every protected endpoint answers \texttt{503}; the interactive documentation pages are disabled. The request language overrides the context language if they differ.
 
 \subsection{Agent A with LangGraph}
@@ -84,7 +90,7 @@ In both cases the keyword results are still returned and the response carries th
 
 \subsection{The Router and the Providers}
 
-The provider interface has two implementations. The llama.cpp provider uses LangChain's OpenAI-compatible chat model against the local server and a health probe; the Gemini provider uses the Google adapter with a model identifier taken only from configuration. The router tries the providers in the order of the configured mode, caches their health for fifteen seconds, skips the cloud provider when the turn already
+Two implementations back this interface: the \texttt{llama.cpp} provider wraps an OpenAI-\allowbreak{}compatible LangChain chat model against the local server alongside a health probe, whereas the Gemini provider uses the Google adapter with an explicitly configured model identifier. The router tries the providers in the order of the configured mode, caches their health for fifteen seconds, skips the cloud provider when the turn already
 contains farm data, and records for each call which provider answered, whether a fallback was used and why. All errors are converted to short codes. The router is also used by the planner, the tool loop, composition and Agent B.
 
 \subsection{Display Layer and Guardrails}
@@ -99,7 +105,7 @@ afterwards, the restore step checks that every marker is present exactly once an
 
 \subsection{Agent B and Hybrid Vision Execution}
 
-Agent B compiles an eight-node LangGraph pipeline (validate, classify, VLM, decide, second opinion, context, research, compose). \texttt{prepare\_image} validates the upload, applies EXIF orientation correction, resizes oversized inputs and passes RGB tensors to \texttt{HybridVisionEngine} (\code{vision/hybrid_engine.py}). Inside one \code{threading.Semaphore} guard (\code{GAIA_GPU_CONCURRENCY=1}) and a 2.2\,GB commit/VRAM safety check, Stage 1 (\texttt{ConvNeXtCheckpointClassifier}) scores 169 Maharashtra classes ($T=1.1943$, $320\times320$, crop-hint masking) and Stage 2 (\code{Qwen3-VL-2B-Instruct-bnb-4bit} + QLoRA adapter) emits observable leaf traits and structured JSON. Confidence/margin gates ($<0.70$ or margin $<0.20$) emit cautious \texttt{uncertain} findings and recapture hints. When host memory limits QLoRA loading alongside an active 4B chat server, Agent B raises \texttt{HybridVisionUnavailable} and falls back cleanly or reports \texttt{unavailable} while keeping 6-hour environment context and university-extension research separated.
+Agent B compiles an eight-node LangGraph pipeline (validate, classify, VLM, decide, second opinion, context, research, compose). The \texttt{prepare\_image} helper validates uploads, applies EXIF orientation correction, resizes oversized frames and passes RGB tensors to \texttt{HybridVisionEngine} (\texttt{vision/\allowbreak{}hybrid\_engine.py}). Inside a \texttt{threading.\allowbreak{}Semaphore} lock (\texttt{GAIA\_GPU\_CONCURRENCY} = 1) and a 2.2\,GB commit and VRAM safety check, Stage 1 (\texttt{ConvNeXtCheckpointClassifier}) scores 169 Maharashtra classes ($T=1.1943$, $320\times320$, crop-hint masking) and Stage 2 (\texttt{Qwen3-VL-2B-\allowbreak{}Instruct-bnb-4bit} + QLoRA adapter) emits observable leaf traits and structured JSON. Confidence/margin gates ($<0.70$ or margin $<0.20$) emit cautious \texttt{uncertain} findings and recapture hints. When host memory limits QLoRA loading alongside an active 4B chat server, Agent B raises \texttt{HybridVisionUnavailable} and falls back cleanly or reports \texttt{unavailable} while keeping 6-hour environment context and university-extension research separated.
 
 \subsection{Configuration and Tests}
 

@@ -28,6 +28,7 @@ param(
   [string] $Alias = "embeddinggemma-300m",
   [int] $Ctx = 2048,
   [int] $GpuLayers = 0,
+  [string] $Device = "",
   [switch] $Background,
   [int] $WaitSeconds = 60
 )
@@ -77,7 +78,17 @@ if ($Background -and (Test-EmbedHealth)) {
 }
 
 $serverArgs = @("-m", $Model, "--embeddings", "--embd-normalize", "2", "-ngl", "$GpuLayers", "--alias", $Alias, "-c", "$Ctx", "--host", $BindHost, "--port", "$Port")
-Write-Host "starting embedding server on http://${BindHost}:$Port/v1 (model: $Model, alias: $Alias, ngl: $GpuLayers)"
+if ($Device) {
+  $serverArgs += @("-dev", $Device)
+} elseif ($GpuLayers -le 0) {
+  $helpTxt = (& $LlamaServer --help 2>&1 | Out-String)
+  if ($helpTxt -match "(?m)\s-dev\b|--device\b") {
+    $serverArgs += @("-dev", "none")
+    $Device = "none"
+  }
+}
+$devNote = if ($Device) { ", dev: $Device" } else { "" }
+Write-Host "starting embedding server on http://${BindHost}:$Port/v1 (model: $Model, alias: $Alias, ngl: $GpuLayers$devNote)"
 
 if (-not $Background) {
   & $LlamaServer @serverArgs
@@ -90,7 +101,7 @@ $p = Start-Process -FilePath $LlamaServer -ArgumentList $serverArgs -WorkingDire
 $p.Id | Set-Content (Join-Path $run "embedding.pid")
 $deadline = (Get-Date).AddSeconds($WaitSeconds)
 while ((Get-Date) -lt $deadline) {
-  if ($p.HasExited) { throw "Embedding server exited early (code $($p.ExitCode)). See $log.err" }
+  if ($p.HasExited) { $p.WaitForExit(); throw "Embedding server exited early (code $($p.ExitCode)). See $log.err" }
   if (Test-EmbedHealth) { Write-Host "Embedding server ready on http://${BindHost}:$Port/v1 (PID $($p.Id))." -ForegroundColor Green; exit 0 }
   Start-Sleep -Seconds 1
 }

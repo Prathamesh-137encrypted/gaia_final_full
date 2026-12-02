@@ -108,8 +108,7 @@ class AppL10nMr extends AppL10n {
   String get validationPasswordShort => 'किमान 8 अक्षरे';
 
   @override
-  String get validationUsernameRule =>
-      'अक्षराने सुरू करा, 3–24 अक्षरे, अंक किंवा _';
+  String get validationUsernameRule => 'अक्षराने सुरू करा, 3–24 अक्षरे, अंक किंवा _';
 
   @override
   String get usernameTaken => 'हे युजरनेम आधीच घेतले आहे';
@@ -124,8 +123,7 @@ class AppL10nMr extends AppL10n {
   String get waitingApprovalTitle => 'मंजुरीची प्रतीक्षा';
 
   @override
-  String get waitingApprovalBody =>
-      'तुमची विनंती पाठवली आहे. मंजुरी मिळाल्यावर तुम्हाला एसएमएसने कोड मिळेल.';
+  String get waitingApprovalBody => 'तुमची विनंती पाठवली आहे. मंजुरी मिळाल्यावर तुम्हाला एसएमएसने कोड मिळेल.';
 
   @override
   String get requestRejected => 'तुमची विनंती मंजूर झाली नाही.';
@@ -362,8 +360,7 @@ class AppL10nMr extends AppL10n {
   String get askEmptyTitle => 'GAIA ला काहीही विचारा';
 
   @override
-  String get askEmptyBody =>
-      'तुमचे सेन्सर, पिके, हवामान, जवळची दुकाने आणि सरकारी योजना.';
+  String get askEmptyBody => 'तुमचे सेन्सर, पिके, हवामान, जवळची दुकाने आणि सरकारी योजना.';
 
   @override
   String get suggestion1 => 'काल माझ्या जमिनीतील ओलावा कसा होता?';
@@ -483,12 +480,10 @@ class AppL10nMr extends AppL10n {
   String get diagEnvironment => 'शेताची परिस्थिती';
 
   @override
-  String get diagContextNote =>
-      'परिस्थिती फक्त संदर्भासाठी आहे. ती कारण सिद्ध करत नाही.';
+  String get diagContextNote => 'परिस्थिती फक्त संदर्भासाठी आहे. ती कारण सिद्ध करत नाही.';
 
   @override
-  String get diagDisclaimer =>
-      'ही शक्यता आहे, खात्री नाही. तज्ज्ञांकडून खात्री करा.';
+  String get diagDisclaimer => 'ही शक्यता आहे, खात्री नाही. तज्ज्ञांकडून खात्री करा.';
 
   @override
   String get healthHealthy => 'निरोगी';
@@ -556,8 +551,7 @@ class AppL10nMr extends AppL10n {
   String get useForDiagnosis => 'तपासणीसाठी वापरा';
 
   @override
-  String get roverNoDevice =>
-      'तुमच्या शेताशी अजून कोणताही रोव्हर जोडलेला नाही.';
+  String get roverNoDevice => 'तुमच्या शेताशी अजून कोणताही रोव्हर जोडलेला नाही.';
 
   @override
   String get profileTitle => 'प्रोफाइल';
@@ -668,8 +662,7 @@ class AppL10nMr extends AppL10n {
   String get deviceKey => 'डिव्हाइस की';
 
   @override
-  String get deviceKeyOnce =>
-      'ही फक्त एकदाच दिसेल. रोव्हर फर्मवेअरमध्ये कॉपी करा.';
+  String get deviceKeyOnce => 'ही फक्त एकदाच दिसेल. रोव्हर फर्मवेअरमध्ये कॉपी करा.';
 
   @override
   String get adminNoRequests => 'कोणत्याही प्रलंबित विनंत्या नाहीत';
@@ -720,8 +713,7 @@ class AppL10nMr extends AppL10n {
   String get detailsPlanner => 'योजना';
 
   @override
-  String get driveNeedsNetwork =>
-      'चालवण्यासाठी फोन रोव्हरच्या नेटवर्कवर असणे आवश्यक आहे';
+  String get driveNeedsNetwork => 'चालवण्यासाठी फोन रोव्हरच्या नेटवर्कवर असणे आवश्यक आहे';
 
   @override
   String get driveStop => 'थांबा';
@@ -752,8 +744,7 @@ class AppL10nMr extends AppL10n {
   String get obstacleStopDistance => 'अडथळ्यावर थांबण्याचे अंतर';
 
   @override
-  String get obstacleStopHint =>
-      'यापेक्षा जवळ काही असल्यास रोव्हर पुढे जाणे थांबवतो.';
+  String get obstacleStopHint => 'यापेक्षा जवळ काही असल्यास रोव्हर पुढे जाणे थांबवतो.';
 
   @override
   String get controlKey => 'कंट्रोल की';
@@ -790,4 +781,16 @@ class AppL10nMr extends AppL10n {
 
   @override
   String get driveFailed => 'ड्राइव्ह कमांड पाठवता आली नाही';
+
+  @override
+  String get voiceListen => 'ऐका';
+
+  @override
+  String get voiceStop => 'थांबवा';
+
+  @override
+  String get voiceNothingToRead => 'वाचण्यासाठी स्क्रीनवर अजून काहीही माहिती नाही.';
+
+  @override
+  String get voiceUnavailable => 'व्हॉइस असिस्टंट सध्या उपलब्ध नाही.';
 }

@@ -251,5 +251,9 @@
   "no": "ಇಲ್ಲ",
   "sourceRover": "ರೋವರ್ (ನೇರ)",
   "sourceBackend": "ಸರ್ವರ್",
-  "driveFailed": "ಚಾಲನೆ ಆದೇಶ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ"
+  "driveFailed": "ಚಾಲನೆ ಆದೇಶ ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ",
+  "voiceListen": "ಕೇಳಿ",
+  "voiceStop": "ನಿಲ್ಲಿಸಿ",
+  "voiceNothingToRead": "ಓದಲು ಪರದೆಯ ಮೇಲೆ ಇನ್ನೂ ಮಾಹಿತಿ ಇಲ್ಲ.",
+  "voiceUnavailable": "ಧ್ವನಿ ಸಹಾಯಕ ಈಗ ಲಭ್ಯವಿಲ್ಲ."
 }

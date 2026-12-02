@@ -251,5 +251,9 @@
   "no": "नहीं",
   "sourceRover": "रोवर (सीधे)",
   "sourceBackend": "सर्वर",
-  "driveFailed": "ड्राइव कमांड नहीं भेजा जा सका"
+  "driveFailed": "ड्राइव कमांड नहीं भेजा जा सका",
+  "voiceListen": "सुनें",
+  "voiceStop": "रोकें",
+  "voiceNothingToRead": "पढ़ने के लिए स्क्रीन पर अभी कोई जानकारी नहीं है।",
+  "voiceUnavailable": "वॉइस असिस्टेंट अभी उपलब्ध नहीं है।"
 }

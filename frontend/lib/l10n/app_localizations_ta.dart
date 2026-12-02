@@ -48,8 +48,7 @@ class AppL10nTa extends AppL10n {
   String get errorGeneric => 'ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.';
 
   @override
-  String get errorNetwork =>
-      'சர்வரை அடைய முடியவில்லை. இணைப்பைச் சரிபார்க்கவும்.';
+  String get errorNetwork => 'சர்வரை அடைய முடியவில்லை. இணைப்பைச் சரிபார்க்கவும்.';
 
   @override
   String get errorSessionExpired => 'அமர்வு முடிந்தது. மீண்டும் உள்நுழையவும்.';
@@ -109,8 +108,7 @@ class AppL10nTa extends AppL10n {
   String get validationPasswordShort => 'குறைந்தது 8 எழுத்துகள்';
 
   @override
-  String get validationUsernameRule =>
-      'எழுத்தில் தொடங்கவும், 3–24 எழுத்துகள், எண்கள் அல்லது _';
+  String get validationUsernameRule => 'எழுத்தில் தொடங்கவும், 3–24 எழுத்துகள், எண்கள் அல்லது _';
 
   @override
   String get usernameTaken => 'இந்தப் பயனர்பெயர் ஏற்கனவே எடுக்கப்பட்டது';
@@ -125,8 +123,7 @@ class AppL10nTa extends AppL10n {
   String get waitingApprovalTitle => 'ஒப்புதலுக்காகக் காத்திருக்கிறது';
 
   @override
-  String get waitingApprovalBody =>
-      'உங்கள் கோரிக்கை அனுப்பப்பட்டது. ஒப்புதல் கிடைத்ததும் SMS மூலம் குறியீடு வரும்.';
+  String get waitingApprovalBody => 'உங்கள் கோரிக்கை அனுப்பப்பட்டது. ஒப்புதல் கிடைத்ததும் SMS மூலம் குறியீடு வரும்.';
 
   @override
   String get requestRejected => 'உங்கள் கோரிக்கை ஏற்கப்படவில்லை.';
@@ -168,8 +165,7 @@ class AppL10nTa extends AppL10n {
   String get resetPassword => 'கடவுச்சொல்லை மீட்டமை';
 
   @override
-  String get resetBody =>
-      'உங்கள் தொலைபேசி எண்ணை உள்ளிடவும். ஒப்புதலுக்குப் பிறகு SMS மூலம் குறியீடு வரும்.';
+  String get resetBody => 'உங்கள் தொலைபேசி எண்ணை உள்ளிடவும். ஒப்புதலுக்குப் பிறகு SMS மூலம் குறியீடு வரும்.';
 
   @override
   String get sendRequest => 'கோரிக்கை அனுப்பு';
@@ -306,8 +302,7 @@ class AppL10nTa extends AppL10n {
   String get bandUnknown => '—';
 
   @override
-  String get noteRoverIdle =>
-      'ரோவர் செயலற்று உள்ளது. அளவீடுகளுக்கு அதை இயக்கவும்.';
+  String get noteRoverIdle => 'ரோவர் செயலற்று உள்ளது. அளவீடுகளுக்கு அதை இயக்கவும்.';
 
   @override
   String get noteNoDataToday => 'இன்று இன்னும் அளவீடுகள் பதிவாகவில்லை.';
@@ -359,15 +354,13 @@ class AppL10nTa extends AppL10n {
   String get coverageUnknown => 'தெரியவில்லை';
 
   @override
-  String get askHint =>
-      'உங்கள் பண்ணை, பயிர்கள் அல்லது திட்டங்களைப் பற்றி கேளுங்கள்';
+  String get askHint => 'உங்கள் பண்ணை, பயிர்கள் அல்லது திட்டங்களைப் பற்றி கேளுங்கள்';
 
   @override
   String get askEmptyTitle => 'GAIA-விடம் எதையும் கேளுங்கள்';
 
   @override
-  String get askEmptyBody =>
-      'உங்கள் சென்சார்கள், பயிர்கள், வானிலை, அருகிலுள்ள கடைகள், அரசுத் திட்டங்கள்.';
+  String get askEmptyBody => 'உங்கள் சென்சார்கள், பயிர்கள், வானிலை, அருகிலுள்ள கடைகள், அரசுத் திட்டங்கள்.';
 
   @override
   String get suggestion1 => 'நேற்று என் மண் ஈரம் எப்படி இருந்தது?';
@@ -376,8 +369,7 @@ class AppL10nTa extends AppL10n {
   String get suggestion2 => 'இந்த வாரம் வாயு அளவீடுகளில் ஏதேனும் அசாதாரணம்?';
 
   @override
-  String get suggestion3 =>
-      'சொட்டுநீர்ப் பாசனத்துக்கு என்ன மானியம் கிடைக்கும்?';
+  String get suggestion3 => 'சொட்டுநீர்ப் பாசனத்துக்கு என்ன மானியம் கிடைக்கும்?';
 
   @override
   String get stageTranslating => 'மொழிபெயர்க்கிறது…';
@@ -443,8 +435,7 @@ class AppL10nTa extends AppL10n {
   String get askUnavailable => 'உதவியாளர் இப்போது கிடைக்கவில்லை.';
 
   @override
-  String get askPartial =>
-      'எண்கள் காட்டப்பட்டுள்ளன, ஆனால் விளக்கம் எழுத முடியவில்லை.';
+  String get askPartial => 'எண்கள் காட்டப்பட்டுள்ளன, ஆனால் விளக்கம் எழுத முடியவில்லை.';
 
   @override
   String get diagTitle => 'தாவரத்தைக் கண்டறி';
@@ -474,8 +465,7 @@ class AppL10nTa extends AppL10n {
   String get diagResult => 'முடிவு';
 
   @override
-  String get diagFailed =>
-      'கண்டறிதல் தோல்வியடைந்தது. வேறு புகைப்படத்தை முயற்சிக்கவும்.';
+  String get diagFailed => 'கண்டறிதல் தோல்வியடைந்தது. வேறு புகைப்படத்தை முயற்சிக்கவும்.';
 
   @override
   String get diagNotPlant => 'இது தாவரப் புகைப்படம் போலத் தெரியவில்லை.';
@@ -490,12 +480,10 @@ class AppL10nTa extends AppL10n {
   String get diagEnvironment => 'பண்ணை நிலைமைகள்';
 
   @override
-  String get diagContextNote =>
-      'நிலைமைகள் பின்னணித் தகவல் மட்டுமே. அவை காரணத்தை நிரூபிக்காது.';
+  String get diagContextNote => 'நிலைமைகள் பின்னணித் தகவல் மட்டுமே. அவை காரணத்தை நிரூபிக்காது.';
 
   @override
-  String get diagDisclaimer =>
-      'இது ஒரு சாத்தியம், உறுதி அல்ல. நிபுணரிடம் உறுதிசெய்யுங்கள்.';
+  String get diagDisclaimer => 'இது ஒரு சாத்தியம், உறுதி அல்ல. நிபுணரிடம் உறுதிசெய்யுங்கள்.';
 
   @override
   String get healthHealthy => 'ஆரோக்கியம்';
@@ -543,8 +531,7 @@ class AppL10nTa extends AppL10n {
   String get switchMq6 => 'வாயு சென்சார் MQ6';
 
   @override
-  String get switchMqHint =>
-      'பேட்டரியைச் சேமிக்க, இயக்கும்போது மட்டுமே மின்சாரம்';
+  String get switchMqHint => 'பேட்டரியைச் சேமிக்க, இயக்கும்போது மட்டுமே மின்சாரம்';
 
   @override
   String warmingUp(int seconds) {
@@ -564,8 +551,7 @@ class AppL10nTa extends AppL10n {
   String get useForDiagnosis => 'கண்டறிய பயன்படுத்து';
 
   @override
-  String get roverNoDevice =>
-      'உங்கள் பண்ணையுடன் இன்னும் ரோவர் இணைக்கப்படவில்லை.';
+  String get roverNoDevice => 'உங்கள் பண்ணையுடன் இன்னும் ரோவர் இணைக்கப்படவில்லை.';
 
   @override
   String get profileTitle => 'சுயவிவரம்';
@@ -637,8 +623,7 @@ class AppL10nTa extends AppL10n {
   String get resendOtp => 'OTP மீண்டும் அனுப்பு';
 
   @override
-  String get otpOpenedSms =>
-      'SMS செயலி திறந்தது. அங்கு அனுப்பு என்பதைத் தட்டவும்.';
+  String get otpOpenedSms => 'SMS செயலி திறந்தது. அங்கு அனுப்பு என்பதைத் தட்டவும்.';
 
   @override
   String get reject => 'நிராகரி';
@@ -677,8 +662,7 @@ class AppL10nTa extends AppL10n {
   String get deviceKey => 'சாதன விசை';
 
   @override
-  String get deviceKeyOnce =>
-      'ஒருமுறை மட்டுமே காட்டப்படும். ரோவர் ஃபர்ம்வேரில் நகலெடுக்கவும்.';
+  String get deviceKeyOnce => 'ஒருமுறை மட்டுமே காட்டப்படும். ரோவர் ஃபர்ம்வேரில் நகலெடுக்கவும்.';
 
   @override
   String get adminNoRequests => 'நிலுவையில் கோரிக்கைகள் இல்லை';
@@ -729,8 +713,7 @@ class AppL10nTa extends AppL10n {
   String get detailsPlanner => 'திட்டம்';
 
   @override
-  String get driveNeedsNetwork =>
-      'ஓட்ட தொலைபேசி ரோவரின் நெட்வொர்க்கில் இருக்க வேண்டும்';
+  String get driveNeedsNetwork => 'ஓட்ட தொலைபேசி ரோவரின் நெட்வொர்க்கில் இருக்க வேண்டும்';
 
   @override
   String get driveStop => 'நிறுத்து';
@@ -761,8 +744,7 @@ class AppL10nTa extends AppL10n {
   String get obstacleStopDistance => 'தடையில் நிற்கும் தூரம்';
 
   @override
-  String get obstacleStopHint =>
-      'இதைவிட அருகில் ஏதாவது இருந்தால் ரோவர் முன்னேறுவதை நிறுத்தும்.';
+  String get obstacleStopHint => 'இதைவிட அருகில் ஏதாவது இருந்தால் ரோவர் முன்னேறுவதை நிறுத்தும்.';
 
   @override
   String get controlKey => 'கட்டுப்பாட்டு விசை';
@@ -799,4 +781,16 @@ class AppL10nTa extends AppL10n {
 
   @override
   String get driveFailed => 'ஓட்டும் கட்டளையை அனுப்ப முடியவில்லை';
+
+  @override
+  String get voiceListen => 'கேளுங்கள்';
+
+  @override
+  String get voiceStop => 'நிறுத்து';
+
+  @override
+  String get voiceNothingToRead => 'படிக்க திரையில் இன்னும் தகவல் இல்லை.';
+
+  @override
+  String get voiceUnavailable => 'குரல் உதவியாளர் இப்போது கிடைக்கவில்லை.';
 }

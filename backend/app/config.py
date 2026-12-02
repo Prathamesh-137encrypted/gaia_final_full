@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -57,6 +57,20 @@ class Settings(BaseSettings):
     scheduler_enabled: bool = True  # the ingestion loop must run by default; tests set SCHEDULER_ENABLED=false
     scheduler_interval_seconds: int = 60
     agent_reader_password: str | None = None
+
+    # --- Voice assistant (Sarvam AI Bulbul TTS) ---
+    sarvam_api_key: str | None = None
+    tts_model: str = Field(default="bulbul:v3", validation_alias=AliasChoices("GAIA_TTS_MODEL", "TTS_MODEL", "tts_model"))
+    tts_speaker: str = Field(
+        default="shubh", validation_alias=AliasChoices("GAIA_TTS_SPEAKER", "TTS_SPEAKER", "tts_speaker")
+    )
+
+    @field_validator("sarvam_api_key", mode="before")
+    @classmethod
+    def _blank_to_none(cls, v):
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     @field_validator("window_minutes")
     @classmethod

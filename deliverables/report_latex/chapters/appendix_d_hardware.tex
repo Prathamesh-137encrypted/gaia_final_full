@@ -1,38 +1,89 @@
 \clearpage
-\chapter*{Appendix D: Hardware Bill of Materials and Wiring Tables}
-\addcontentsline{toc}{chapter}{Appendix D: Hardware Bill of Materials and Wiring Tables}
+\chapter*{Appendix D: Cost Breakdown, Hardware Bill of Materials and Wiring Tables}
+\addcontentsline{toc}{chapter}{Appendix D: Cost Breakdown, Hardware Bill of Materials and Wiring Tables}
 
-\section*{D.1 Bill of Materials}
+\section*{D.1 Rover Hardware Cost Breakdown}
 
-\begin{longtable}{|c|P{5.0cm}|c|P{2.4cm}|P{2.4cm}|}
-\caption{Bill of materials of the rover (costs to be filled in).}\\
+\begin{longtable}{|c|P{5.6cm}|c|r|r|}
+\caption{Rover hardware bill of materials and cost breakdown (estimated INR).}\\
 \hline
-\textbf{No.} & \textbf{Item} & \textbf{Qty} & \textbf{Unit cost} & \textbf{Total}\\\hline\endfirsthead
+\textbf{No.} & \textbf{Component} & \textbf{Qty.} & \textbf{Unit cost} & \textbf{Total}\\\hline\endfirsthead
 \hline
-\textbf{No.} & \textbf{Item} & \textbf{Qty} & \textbf{Unit cost} & \textbf{Total}\\\hline\endhead
-1 & AI-Thinker ESP32-CAM with camera & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-2 & ESP32-CAM programming adapter (USB serial) & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-3 & Arduino Nano & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-4 & DHT11 temperature and humidity sensor module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-5 & MQ-5 gas sensor module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-6 & MQ-6 gas sensor module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-7 & Analog 2-prong resistive soil-moisture fork probe + signal board & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-8 & HC-SR04 ultrasonic sensor & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-9 & L298N dual H-bridge motor driver module & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-10 & BO geared DC motors with yellow wheels & 2 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-11 & P-channel MOSFET switch stages (for MQ-5 and MQ-6) & 2 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-12 & Resistors 1\,k$\Omega$ and 2\,k$\Omega$ (UART divider) & 1 each & \blank{1.6cm} & \blank{1.6cm}\\\hline
-13 & Logic battery pack and LM2596S 5\,V buck regulator + rocker switch & 1 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-14 & 4$\times$18650 Li-ion cells in dual 2S holders (logic/motor rails) & 4 & \blank{1.6cm} & \blank{1.6cm}\\\hline
-15 & 2WD slotted chassis, rear caster wheel, dual breadboards, jumper harnesses & 1 set & \blank{1.6cm} & \blank{1.6cm}\\\hline
-\multicolumn{4}{|r|}{\textbf{Total}} & \blank{1.6cm}\\\hline
+\textbf{No.} & \textbf{Component} & \textbf{Qty.} & \textbf{Unit cost} & \textbf{Total}\\\hline\endhead
+1 & ESP32-CAM (AI-Thinker) & 1 & Rs.\,699 & Rs.\,699\\\hline
+2 & ESP32-CAM USB programming adapter & 1 & Rs.\,169 & Rs.\,169\\\hline
+3 & Arduino Nano & 1 & Rs.\,249 & Rs.\,249\\\hline
+4 & Breadboard & 2 & Rs.\,89 & Rs.\,178\\\hline
+5 & 2WD chassis platform & 1 & Rs.\,159 & Rs.\,159\\\hline
+6 & Small caster/front support wheel & 1 & Rs.\,24 & Rs.\,24\\\hline
+7 & BO geared DC motors & 2 & Rs.\,70 & Rs.\,140\\\hline
+8 & Yellow motor wheels & 2 & Rs.\,29 & Rs.\,58\\\hline
+9 & L298N motor driver & 1 & Rs.\,150 & Rs.\,150\\\hline
+10 & HC-SR04 ultrasonic sensor & 1 & Rs.\,69 & Rs.\,69\\\hline
+11 & MQ-5 gas sensor & 1 & Rs.\,105 & Rs.\,105\\\hline
+12 & MQ-6 gas sensor & 1 & Rs.\,99 & Rs.\,99\\\hline
+13 & DHT11 temperature and humidity sensor & 1 & Rs.\,59 & Rs.\,59\\\hline
+14 & Soil moisture sensor with probe & 1 & Rs.\,39 & Rs.\,39\\\hline
+15 & P-channel MOSFET switching stages & 2 & Rs.\,25 & Rs.\,50\\\hline
+16 & 1\,k$\Omega$ and 2\,k$\Omega$ resistors & 2 & Rs.\,5 & Rs.\,10\\\hline
+17 & LM2596S 5\,V buck converter & 1 & Rs.\,79 & Rs.\,79\\\hline
+18 & Rocker power switch & 1 & Rs.\,20 & Rs.\,20\\\hline
+19 & 18650 Li-ion battery cells & 4 & Rs.\,117 & Rs.\,468\\\hline
+20 & Dual 2S battery holders & 2 & Rs.\,89 & Rs.\,178\\\hline
+21 & Jumper wires and connecting cables & 1 set & Rs.\,59 & Rs.\,59\\\hline
+\multicolumn{4}{|r|}{\textbf{Total estimated rover cost}} & \textbf{Rs.\,3,061}\\\hline
 \end{longtable}
 
-\section*{D.2 Wiring Tables}
+\noindent\small\emph{Price references:} Indian retail catalog estimates referenced from DoItBudiy (ESP32-CAM, Arduino Nano and accessories), FindMyChips (motors, chassis and wheels), Robocraze (sensors and motor driver) and Robu.in (18650 Li-ion cells and power components).\normalsize
+
+\section*{D.2 AI Agents and Software Cost Breakdown}
+
+Because GAIA executes locally hosted open-weight models alongside open-source backend, database, vision and mobile tooling, direct software licensing carries zero cost.
+
+\begin{longtable}{|c|P{8.4cm}|r|}
+\caption{AI agents and open-source software licensing cost breakdown.}\\
+\hline
+\textbf{No.} & \textbf{Software / Model} & \textbf{Estimated cost}\\\hline\endfirsthead
+\hline
+\textbf{No.} & \textbf{Software / Model} & \textbf{Estimated cost}\\\hline\endhead
+1 & Qwen3-VL-4B-Instruct & Rs.\,0\\\hline
+2 & Qwen3-VL-2B (QLoRA) & Rs.\,0\\\hline
+3 & EmbeddingGemma-300M & Rs.\,0\\\hline
+4 & ConvNeXt-Tiny & Rs.\,0\\\hline
+5 & LangChain and LangGraph & Rs.\,0\\\hline
+6 & llama.cpp & Rs.\,0\\\hline
+7 & FastAPI and Python & Rs.\,0\\\hline
+8 & PostgreSQL and pgvector & Rs.\,0\\\hline
+9 & PyTorch, Transformers, PEFT and bitsandbytes & Rs.\,0\\\hline
+10 & Flutter and Dart & Rs.\,0\\\hline
+11 & Arduino IDE and ESP32 development tools & Rs.\,0\\\hline
+\multicolumn{2}{|r|}{\textbf{Total software licensing cost}} & \textbf{Rs.\,0}\\\hline
+\end{longtable}
+
+\section*{D.3 Infrastructure and API Expenses}
+
+\begin{longtable}{|c|P{7.0cm}|P{3.8cm}|}
+\caption{Compute infrastructure and external API expenses.}\\
+\hline
+\textbf{No.} & \textbf{Item} & \textbf{Estimated cost}\\\hline\endfirsthead
+\hline
+\textbf{No.} & \textbf{Item} & \textbf{Estimated cost}\\\hline\endhead
+1 & Existing backend computer & Rs.\,0 additional cost\\\hline
+2 & Existing AI inference computer & Rs.\,0 additional cost\\\hline
+3 & Existing Android smartphone & Rs.\,0 additional cost\\\hline
+4 & Gemini API (optional fallback) & Usage-based\\\hline
+5 & External translation services & Usage-based\\\hline
+6 & External search API (if paid tier used) & Usage-based\\\hline
+7 & Weather and mapping services & Rs.\,0 budgeted\\\hline
+\end{longtable}
+
+\noindent\small\emph{Operational note:} in the default local configuration, weather forecasts (Open-Meteo), nearby agri-shops (OpenStreetMap Overpass/Nominatim) and web search (\texttt{ddgs}) run without paid API keys; optional Gemini fallback, cloud translation and paid search tiers remain disabled unless credentials are configured.\normalsize
+
+\section*{D.4 Wiring Tables}
 
 The complete pin mapping of the Nano and the ESP32-CAM is Table~\ref{tab:c4-pinmap}; the wiring diagram is Figure~\ref{fig:c4-circuit} and breadboard photographs appear in Section~\ref{sec:c4-hardware}.
 
-\section*{D.3 Firmware Flashing Checklist}
+\section*{D.5 Firmware Flashing Checklist}
 
 \begin{enumerate}
 \item Install the Arduino IDE, the Arduino-ESP32 core (version 3.x) and the DHT sensor library.
@@ -42,7 +93,7 @@ The complete pin mapping of the Nano and the ESP32-CAM is Table~\ref{tab:c4-pinm
 \item Do not insert a microSD card; GPIO13 and GPIO14 are used for the serial link.
 \end{enumerate}
 
-\section*{D.4 Troubleshooting}
+\section*{D.6 Troubleshooting}
 
 \begin{longtable}{|P{4.4cm}|P{4.0cm}|P{4.2cm}|}
 \caption{Common symptoms and checks.}\\

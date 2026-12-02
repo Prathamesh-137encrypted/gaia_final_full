@@ -260,5 +260,9 @@
   "no": "No",
   "sourceRover": "Rover (direct)",
   "sourceBackend": "Server",
-  "driveFailed": "Could not send the drive command"
+  "driveFailed": "Could not send the drive command",
+  "voiceListen": "Listen",
+  "voiceStop": "Stop",
+  "voiceNothingToRead": "Nothing on screen to read aloud yet.",
+  "voiceUnavailable": "Voice assistant is unavailable right now."
 }

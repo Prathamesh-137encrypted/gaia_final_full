@@ -240,6 +240,20 @@ class FakeApi implements GaiaApi {
   @override
   Future<void> adminDisableUser(String userId) async => adminActions.add('disable:$userId');
 
+  final List<({String text, String language})> ttsCalls = [];
+  Uint8List ttsAudio = Uint8List.fromList(<int>[82, 73, 70, 70, 0, 0, 0, 0, 87, 65, 86, 69]);
+  Object? ttsError;
+
+  @override
+  Future<Uint8List> synthesizeSpeech({
+    required String text,
+    required String language,
+  }) async {
+    ttsCalls.add((text: text, language: language));
+    if (ttsError != null) throw ttsError!;
+    return ttsAudio;
+  }
+
   @override
   Future<List<AdminDevice>> adminDevices() async => const [];
 

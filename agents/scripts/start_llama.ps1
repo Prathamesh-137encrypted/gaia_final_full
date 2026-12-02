@@ -18,6 +18,7 @@ param(
     [int]$Port = 11435,
     [int]$Context = 8192,
     [int]$GpuLayers = 0,
+    [string]$Device = "",
     [int]$WaitSeconds = 180
 )
 $ErrorActionPreference = "Stop"
@@ -66,14 +67,24 @@ if (-not $MmProj -or -not (Test-Path $MmProj)) { throw "mmproj GGUF not found in
 
 $argsList = @("-m", $Model, "--mmproj", $MmProj, "--host", "127.0.0.1", "--port", $Port, "--jinja",
               "-c", $Context, "-ngl", $GpuLayers)
-Write-Host "Starting llama-server ($(Split-Path $Model -Leaf), -ngl $GpuLayers) on port $Port ..."
+if ($Device) {
+    $argsList += @("-dev", $Device)
+} elseif ($GpuLayers -le 0) {
+    $helpTxt = (& $LlamaServer --help 2>&1 | Out-String)
+    if ($helpTxt -match "(?m)\s-dev\b|--device\b") {
+        $argsList += @("-dev", "none")
+        $Device = "none"
+    }
+}
+$devNote = if ($Device) { ", -dev $Device" } else { "" }
+Write-Host "Starting llama-server ($(Split-Path $Model -Leaf), -ngl $GpuLayers$devNote) on port $Port ..."
 $p = Start-Process -FilePath $LlamaServer -ArgumentList $argsList -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput $logFile -RedirectStandardError ($logFile + ".err")
 $p.Id | Set-Content $pidFile
 
 $deadline = (Get-Date).AddSeconds($WaitSeconds)
 while ((Get-Date) -lt $deadline) {
-    if ($p.HasExited) { throw "llama-server exited early (code $($p.ExitCode)). See $logFile.err" }
+    if ($p.HasExited) { $p.WaitForExit(); throw "llama-server exited early (code $($p.ExitCode)). See $logFile.err" }
     if (Test-Health) { Write-Host "llama-server is healthy (PID $($p.Id))." -ForegroundColor Green; exit 0 }
     Start-Sleep -Seconds 2
 }

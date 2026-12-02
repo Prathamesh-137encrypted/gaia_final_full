@@ -24,7 +24,7 @@ from app.config import reset_settings  # noqa: E402
 
 reset_settings()
 
-from app import scheduler  # noqa: E402
+from app import scheduler, tts  # noqa: E402
 from app.api import device as device_api  # noqa: E402
 from app.core.ratelimit import limiter  # noqa: E402
 from app.db.init import init_database  # noqa: E402
@@ -63,6 +63,7 @@ def _clean(_database):
         conn.execute(sa.text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
     limiter.clear()
     embeddings.reset_embedder()
+    tts.reset_tts()
     device_api._latest_low.clear()
     shutil.rmtree(Path(_DATA) / "captures", ignore_errors=True)  # device ids restart at rover-01 for every test
     scheduler._state.update({"running": False, "last_run": None, "last_error": None, "last_prune": None})

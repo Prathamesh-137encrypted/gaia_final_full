@@ -9,24 +9,29 @@ import time
 import httpx
 
 from .container import Services
-from .tools.weather import GEOCODE_URL, OVERPASS_STATUS_URL
+from .tools.weather import GEOCODE_URL, NOMINATIM_STATUS_URL, OSM_HEADERS, OVERPASS_STATUS_URL
 
 _PROBE_TTL = 60.0
 _probe_cache: dict[str, tuple[float, bool]] = {}
 
 
-async def _probe(services: Services, key: str, url: str, params: dict | None = None) -> bool:
+async def _probe(services: Services, key: str,
+                 probes: list[tuple[str, dict | None, dict[str, str] | None]]) -> bool:
     now = time.monotonic()
     hit = _probe_cache.get(key)
     if hit and now - hit[0] < _PROBE_TTL:
         return hit[1]
-    try:
-        client = services.geo.client() if services.geo else httpx.AsyncClient(timeout=4.0)
-        async with client as c:
-            r = await c.get(url, params=params, timeout=3.0)
-        ok = r.status_code == 200
-    except Exception:  # noqa: BLE001
-        ok = False
+    ok = False
+    for url, params, headers in probes:
+        try:
+            client = services.geo.client() if services.geo else httpx.AsyncClient(timeout=4.0)
+            async with client as c:
+                r = await c.get(url, params=params, headers=headers, timeout=3.0)
+            if r.status_code == 200:
+                ok = True
+                break
+        except Exception:  # noqa: BLE001
+            continue
     _probe_cache[key] = (now, ok)
     return ok
 
@@ -41,8 +46,11 @@ async def collect(services: Services) -> dict:
     avail_task = asyncio.create_task(s.router.any_available(False))
     vision_task = asyncio.create_task(s.vision_router.any_available(False))
     emb_task = asyncio.create_task(s.embedder.health())
-    weather_task = asyncio.create_task(_probe(s, "weather", GEOCODE_URL, {"name": "Pune", "count": 1}))
-    shops_task = asyncio.create_task(_probe(s, "shops", OVERPASS_STATUS_URL))
+    weather_task = asyncio.create_task(_probe(s, "weather", [(GEOCODE_URL, {"name": "Pune", "count": 1}, None)]))
+    shops_task = asyncio.create_task(_probe(s, "shops", [
+        (OVERPASS_STATUS_URL, None, OSM_HEADERS),
+        (NOMINATIM_STATUS_URL, {"format": "json"}, OSM_HEADERS),
+    ]))
     connected = await asyncio.to_thread(s.provider.ping) if s.provider.configured else False
     views = await asyncio.to_thread(s.provider.views_ready) if connected else {}
     llm, any_llm, any_vision, emb = await llm_task, await avail_task, await vision_task, await emb_task

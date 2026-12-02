@@ -51,8 +51,7 @@ class AppL10nHi extends AppL10n {
   String get errorNetwork => 'सर्वर तक नहीं पहुँच पा रहे। अपना कनेक्शन जाँचें।';
 
   @override
-  String get errorSessionExpired =>
-      'सत्र समाप्त हो गया। कृपया फिर से साइन इन करें।';
+  String get errorSessionExpired => 'सत्र समाप्त हो गया। कृपया फिर से साइन इन करें।';
 
   @override
   String get emptyNothingYet => 'अभी यहाँ कुछ नहीं है';
@@ -109,8 +108,7 @@ class AppL10nHi extends AppL10n {
   String get validationPasswordShort => 'कम से कम 8 अक्षर';
 
   @override
-  String get validationUsernameRule =>
-      'अक्षर से शुरू करें, 3–24 अक्षर, अंक या _';
+  String get validationUsernameRule => 'अक्षर से शुरू करें, 3–24 अक्षर, अंक या _';
 
   @override
   String get usernameTaken => 'यह यूज़रनेम पहले से लिया जा चुका है';
@@ -125,15 +123,13 @@ class AppL10nHi extends AppL10n {
   String get waitingApprovalTitle => 'मंज़ूरी की प्रतीक्षा';
 
   @override
-  String get waitingApprovalBody =>
-      'आपका अनुरोध भेज दिया गया है। मंज़ूरी मिलने पर आपको एसएमएस से कोड मिलेगा।';
+  String get waitingApprovalBody => 'आपका अनुरोध भेज दिया गया है। मंज़ूरी मिलने पर आपको एसएमएस से कोड मिलेगा।';
 
   @override
   String get requestRejected => 'आपका अनुरोध स्वीकार नहीं किया गया।';
 
   @override
-  String get requestExpired =>
-      'कोड की समय सीमा समाप्त हो गई। कृपया फिर से शुरू करें।';
+  String get requestExpired => 'कोड की समय सीमा समाप्त हो गई। कृपया फिर से शुरू करें।';
 
   @override
   String get enterOtpTitle => 'कोड डालें';
@@ -169,8 +165,7 @@ class AppL10nHi extends AppL10n {
   String get resetPassword => 'पासवर्ड रीसेट करें';
 
   @override
-  String get resetBody =>
-      'अपना फ़ोन नंबर डालें। मंज़ूरी के बाद एसएमएस से कोड मिलेगा।';
+  String get resetBody => 'अपना फ़ोन नंबर डालें। मंज़ूरी के बाद एसएमएस से कोड मिलेगा।';
 
   @override
   String get sendRequest => 'अनुरोध भेजें';
@@ -365,8 +360,7 @@ class AppL10nHi extends AppL10n {
   String get askEmptyTitle => 'GAIA से कुछ भी पूछें';
 
   @override
-  String get askEmptyBody =>
-      'आपके सेंसर, फ़सलें, मौसम, पास की दुकानें और सरकारी योजनाएँ।';
+  String get askEmptyBody => 'आपके सेंसर, फ़सलें, मौसम, पास की दुकानें और सरकारी योजनाएँ।';
 
   @override
   String get suggestion1 => 'कल मेरी मिट्टी की नमी कैसी थी?';
@@ -441,8 +435,7 @@ class AppL10nHi extends AppL10n {
   String get askUnavailable => 'सहायक अभी उपलब्ध नहीं है।';
 
   @override
-  String get askPartial =>
-      'आँकड़े दिखाए गए हैं, पर स्पष्टीकरण नहीं लिखा जा सका।';
+  String get askPartial => 'आँकड़े दिखाए गए हैं, पर स्पष्टीकरण नहीं लिखा जा सका।';
 
   @override
   String get diagTitle => 'पौधे की जाँच';
@@ -487,12 +480,10 @@ class AppL10nHi extends AppL10n {
   String get diagEnvironment => 'खेत की स्थितियाँ';
 
   @override
-  String get diagContextNote =>
-      'स्थितियाँ केवल संदर्भ हैं। ये कारण साबित नहीं करतीं।';
+  String get diagContextNote => 'स्थितियाँ केवल संदर्भ हैं। ये कारण साबित नहीं करतीं।';
 
   @override
-  String get diagDisclaimer =>
-      'यह एक संभावना है, पक्की बात नहीं। विशेषज्ञ से पुष्टि करें।';
+  String get diagDisclaimer => 'यह एक संभावना है, पक्की बात नहीं। विशेषज्ञ से पुष्टि करें।';
 
   @override
   String get healthHealthy => 'स्वस्थ';
@@ -540,8 +531,7 @@ class AppL10nHi extends AppL10n {
   String get switchMq6 => 'गैस सेंसर MQ6';
 
   @override
-  String get switchMqHint =>
-      'बैटरी बचाने के लिए चालू होने पर ही बिजली मिलती है';
+  String get switchMqHint => 'बैटरी बचाने के लिए चालू होने पर ही बिजली मिलती है';
 
   @override
   String warmingUp(int seconds) {
@@ -672,8 +662,7 @@ class AppL10nHi extends AppL10n {
   String get deviceKey => 'डिवाइस की';
 
   @override
-  String get deviceKeyOnce =>
-      'यह सिर्फ़ एक बार दिखेगी। इसे रोवर फ़र्मवेयर में कॉपी करें।';
+  String get deviceKeyOnce => 'यह सिर्फ़ एक बार दिखेगी। इसे रोवर फ़र्मवेयर में कॉपी करें।';
 
   @override
   String get adminNoRequests => 'कोई लंबित अनुरोध नहीं';
@@ -724,8 +713,7 @@ class AppL10nHi extends AppL10n {
   String get detailsPlanner => 'योजना';
 
   @override
-  String get driveNeedsNetwork =>
-      'चलाने के लिए फ़ोन का रोवर के नेटवर्क पर होना ज़रूरी है';
+  String get driveNeedsNetwork => 'चलाने के लिए फ़ोन का रोवर के नेटवर्क पर होना ज़रूरी है';
 
   @override
   String get driveStop => 'रुकें';
@@ -756,8 +744,7 @@ class AppL10nHi extends AppL10n {
   String get obstacleStopDistance => 'रुकावट पर रुकने की दूरी';
 
   @override
-  String get obstacleStopHint =>
-      'इससे पास कुछ होने पर रोवर आगे बढ़ना बंद कर देता है।';
+  String get obstacleStopHint => 'इससे पास कुछ होने पर रोवर आगे बढ़ना बंद कर देता है।';
 
   @override
   String get controlKey => 'कंट्रोल की';
@@ -794,4 +781,16 @@ class AppL10nHi extends AppL10n {
 
   @override
   String get driveFailed => 'ड्राइव कमांड नहीं भेजा जा सका';
+
+  @override
+  String get voiceListen => 'सुनें';
+
+  @override
+  String get voiceStop => 'रोकें';
+
+  @override
+  String get voiceNothingToRead => 'पढ़ने के लिए स्क्रीन पर अभी कोई जानकारी नहीं है।';
+
+  @override
+  String get voiceUnavailable => 'वॉइस असिस्टेंट अभी उपलब्ध नहीं है।';
 }

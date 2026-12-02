@@ -133,9 +133,9 @@ Compared with consumer diagnosis applications \cite{plantix}, GAIA does not wait
 
 \section{Discussion of Design Decisions}
 
-\textbf{Numbers from code.} Computing every mean, count and standard deviation in SQL/Python rather than inside an LLM eliminated arithmetic drift completely---demonstrated again on the phone Diagnose trace where exact \texttt{windows\_weighted} counts ($n=321$ temperature, $n=249$ soil) populated automatically even when QLoRA fell back cleanly.
+\textbf{Numbers from code.} Computing every mean, count and standard deviation in SQL and Python rather than inside an LLM eliminated arithmetic drift completely, as shown on the phone Diagnose trace where exact \texttt{windows\_weighted} counts ($n=321$ temperature, $n=249$ soil) populated automatically even during clean QLoRA fallback.
 \textbf{A planner plus two-stage hybrid vision.} Narrowing the tool groups for \texttt{Qwen3-VL-4B} kept live Policy RAG queries fast enough (34.3\,s end-to-end) for interactive streaming, while pairing ConvNeXt-Tiny ($T=1.1943$) with QLoRA \texttt{Qwen3-VL-2B} delivered high confidence (0.99) when GPU memory was free and enforced honest uncertainty otherwise.
-\textbf{Defense-in-depth RLS + views.} Reading live views via \texttt{gaia\_agent\_reader} with \texttt{NOBYPASSRLS}, PostgreSQL RLS policies (\texttt{rls.sql}) and transaction-local \texttt{set\_config} guarantees cross-tenant rows fail closed whenever farm context is absent.
+\textbf{Defense-in-depth RLS + views.} Reading live views via \texttt{gaia\_agent\_reader} with \texttt{NOBYPASSRLS}, PostgreSQL row-level security policies (\texttt{rls.sql}) and transaction-local \texttt{set\_config} guarantees cross-tenant rows fail closed whenever farm context is absent.
 \textbf{Authenticated Backend Rover Proxy.} Proxying joystick commands through \texttt{/api/v1/rover/*} keeps \texttt{X-Control-Key} completely out of mobile APKs and protects port 82 with private RFC1918 SSRF validation while preserving sub-second responsiveness on LAN.
 \textbf{Single GPU semaphore and commit-memory guard.} On a 4\,GB VRAM laptop, co-resident 4B chat and 2B QLoRA models exceed Windows virtual commit headroom; explicit pre-flight checks prevented crashes and preserved partial context answers.
 
